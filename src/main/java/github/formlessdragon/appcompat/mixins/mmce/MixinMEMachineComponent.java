@@ -12,6 +12,7 @@ import ae2.api.networking.ticking.IGridTickable;
 import ae2.api.util.AECableType;
 import ae2.me.helpers.IGridConnectedTile;
 import ae2.me.helpers.TileNodeListener;
+import appeng.me.helpers.AENetworkProxy;
 import github.kasuminova.mmce.common.tile.base.MEMachineComponent;
 import hellfirepvp.modularmachinery.common.tiles.base.TileColorableMachineComponent;
 import net.minecraft.item.ItemStack;
@@ -37,12 +38,16 @@ public abstract class MixinMEMachineComponent extends TileColorableMachineCompon
     @Shadow
     public abstract ItemStack getVisualItemStack();
 
+    @Shadow
+    public abstract AENetworkProxy getProxy();
+
     @Inject(method = "<init>", at = @At("RETURN"))
     private void appcompat$initNode(final CallbackInfo ci) {
         if (this instanceof github.formlessdragon.appcompat.bridge.ae.MMCEProxyNodeHost extension) {
             final IManagedGridNode shared = extension.appcompat$getLegacyProxyNode();
             if (shared != null) {
                 this.appcompat$mainNode = shared;
+                getProxy().getManagedHost().useExternalNode(shared);
                 return;
             }
         }
@@ -60,6 +65,7 @@ public abstract class MixinMEMachineComponent extends TileColorableMachineCompon
         if (this instanceof ICraftingProvider craftingProvider) {
             this.appcompat$mainNode.addService(ICraftingProvider.class, craftingProvider);
         }
+        getProxy().getManagedHost().useExternalNode(this.appcompat$mainNode);
     }
 
     @Override
@@ -78,6 +84,7 @@ public abstract class MixinMEMachineComponent extends TileColorableMachineCompon
             }
             this.appcompat$mainNode = node;
         }
+        getProxy().getManagedHost().useExternalNode(node);
     }
 
     @Override

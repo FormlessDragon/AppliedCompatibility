@@ -19,6 +19,10 @@ These adapters target Applied Energistics 2 Supergiant (AE2S) on Minecraft
   physical sides; client access is isolated behind the client proxy.
 - MMCE's native pattern decode cache grows to the actual pattern inventory size,
   so addon providers with more than the original 36 slots can be enumerated.
+- MMCE's legacy proxy and native host expose the same managed node. The tile
+  owns its listener, services, NBT and lifecycle; the proxy delegates network
+  access without creating another in-world endpoint. Native AE2S connection
+  discovery therefore sees the same node in either placement order.
 
 `InvOperation` restores the legacy `EXTRACT`, `INSERT` and `SET` enum constants;
 the earlier AppliedCompatibility lowercase field names remain as aliases. The
@@ -35,6 +39,8 @@ native managed node during the base constructor, or use `MMCEGridNodeAccess`
 to replace the temporary bridge node before the first world tick. Replacing a
 different node destroys the old endpoint. The first-tick callback reads the
 current node, and an already ready shared node is not created twice.
+Both hooks also rebind the base tile's legacy proxy to that same node, so old
+and native callers cannot see different endpoints.
 
 The addon configures the shared node's listeners and services. The MMCE bridge
 forwards the tile's create, save, load and destroy lifecycle without replacing

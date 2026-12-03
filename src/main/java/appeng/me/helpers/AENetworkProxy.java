@@ -105,6 +105,9 @@ public class AENetworkProxy {
     }
 
     public void onReady() {
+        if (!this.managedHost.ownsNodeLifecycle()) {
+            return;
+        }
         final TileEntity tile = tile();
         if (tile == null) {
             this.managedHost.create();

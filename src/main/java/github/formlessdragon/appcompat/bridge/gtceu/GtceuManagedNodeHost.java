@@ -15,7 +15,8 @@ public final class GtceuManagedNodeHost {
     private static final IGridNodeListener<GtceuManagedNodeHost> NODE_LISTENER = new NodeListener();
 
     private final IGridProxyable host;
-    private final IManagedGridNode node;
+    private IManagedGridNode node;
+    private boolean externalNode;
     private boolean destroyed;
 
     public GtceuManagedNodeHost(final IGridProxyable host, final String tagName) {
@@ -27,8 +28,25 @@ public final class GtceuManagedNodeHost {
         return this.node;
     }
 
+    /**
+     * Share a tile-owned node with the legacy proxy. The tile keeps its listener, services and lifecycle.
+     * In particular, a queued legacy onReady callback must not create a second world endpoint.
+     */
+    public void useExternalNode(final IManagedGridNode node) {
+        java.util.Objects.requireNonNull(node, "node");
+        if (this.node != node && !this.externalNode) {
+            this.node.destroy();
+        }
+        this.node = node;
+        this.externalNode = true;
+    }
+
+    public boolean ownsNodeLifecycle() {
+        return !this.externalNode;
+    }
+
     public void create() {
-        if (this.destroyed || this.node.isReady()) {
+        if (this.externalNode || this.destroyed || this.node.isReady()) {
             return;
         }
         final World world = world();
@@ -40,18 +58,22 @@ public final class GtceuManagedNodeHost {
     }
 
     public void destroy() {
-        if (!this.destroyed) {
+        if (!this.externalNode && !this.destroyed) {
             this.destroyed = true;
             this.node.destroy();
         }
     }
 
     public void load(final NBTTagCompound data) {
-        this.node.loadFromNBT(data);
+        if (!this.externalNode) {
+            this.node.loadFromNBT(data);
+        }
     }
 
     public void save(final NBTTagCompound data) {
-        this.node.saveToNBT(data);
+        if (!this.externalNode) {
+            this.node.saveToNBT(data);
+        }
     }
 
     public IGridNode newNode() {
