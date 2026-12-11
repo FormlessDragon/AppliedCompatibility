@@ -148,7 +148,7 @@ public final class ConduitSwapperNetworkBridge {
             return null;
         }
         final IGrid grid = accessPoint.getGrid();
-        if (grid == null || !withinRange(player, accessPoint)) {
+        if (grid == null || !withinRange(player, tile, accessPoint.getRange())) {
             return null;
         }
         return new Context(grid.getStorageService(), grid.getEnergyService());
@@ -159,15 +159,14 @@ public final class ConduitSwapperNetworkBridge {
         return tag != null && tag.hasKey(WirelessTerminals.TAG_LINK, 10);
     }
 
-    private static boolean withinRange(final EntityPlayer player, final IWirelessAccessPoint accessPoint) {
-        if (accessPoint.getLocation().getLevel() != player.world) {
+    private static boolean withinRange(final EntityPlayer player, final TileEntity tile, final double range) {
+        if (tile.getWorld() != player.world) {
             return false;
         }
-        final BlockPos pos = accessPoint.getLocation().getPos();
+        final BlockPos pos = tile.getPos();
         final double dx = pos.getX() + 0.5D - player.posX;
         final double dy = pos.getY() + 0.5D - player.posY;
         final double dz = pos.getZ() + 0.5D - player.posZ;
-        final double range = accessPoint.getRange();
         return range > 0.0D && dx * dx + dy * dy + dz * dz <= range * range;
     }
 

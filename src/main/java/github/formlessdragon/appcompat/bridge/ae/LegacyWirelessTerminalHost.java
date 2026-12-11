@@ -151,10 +151,10 @@ public final class LegacyWirelessTerminalHost extends ItemGuiHost<Item> implemen
         final IGrid grid = linked.getGrid();
         if (grid != null) {
             for (final TileWirelessAccessPoint candidate : grid.getMachines(TileWirelessAccessPoint.class)) {
-                if (!candidate.isActive() || candidate.getLocation().getLevel() != this.getPlayer().world) {
+                if (!candidate.isActive() || candidate.getWorld() != this.getPlayer().world) {
                     continue;
                 }
-                final BlockPos location = candidate.getLocation().getPos();
+                final BlockPos location = candidate.getPos();
                 final double dx = location.getX() - this.getPlayer().posX;
                 final double dy = location.getY() - this.getPlayer().posY;
                 final double dz = location.getZ() - this.getPlayer().posZ;
