@@ -8,6 +8,7 @@ import ae2.core.localization.ButtonToolTips;
 import ae2.core.localization.Tooltips;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 
 import java.util.List;
 
@@ -41,6 +42,23 @@ public final class PackagedPatternStacks {
             if (genericStack != null) {
                 result.add(genericStack);
             }
+        }
+        return result;
+    }
+
+    public static List<ItemStack> normalizeEmptyNbt(final List<ItemStack> stacks) {
+        final List<ItemStack> result = new ObjectArrayList<>(stacks.size());
+        for (final ItemStack stack : stacks) {
+            if (stack == null || stack.isEmpty()) {
+                result.add(stack);
+                continue;
+            }
+            final ItemStack copy = stack.copy();
+            final NBTTagCompound tag = copy.getTagCompound();
+            if (tag != null && tag.isEmpty()) {
+                copy.setTagCompound(null);
+            }
+            result.add(copy);
         }
         return result;
     }

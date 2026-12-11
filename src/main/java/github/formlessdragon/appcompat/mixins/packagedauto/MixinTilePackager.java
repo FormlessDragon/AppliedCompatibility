@@ -20,6 +20,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import thelm.packagedauto.api.IPackagePattern;
 import thelm.packagedauto.block.BlockPackager;
 import thelm.packagedauto.inventory.InventoryTileBase;
@@ -130,6 +132,12 @@ public abstract class MixinTilePackager extends MixinTileBase implements Package
     @Override
     public int getMaxPatternPushMultiplier(final IPatternDetails patternDetails, final int maxMultiplier) {
         return 0;
+    }
+
+    @Redirect(method = {"isInputValid", "finishProcess"}, at = @At(value = "INVOKE",
+        target = "Lthelm/packagedauto/api/IPackagePattern;getInputs()Ljava/util/List;"))
+    private List<ItemStack> appcompat$normalizeEmptyNbtInputs(final IPackagePattern pattern) {
+        return PackagedPatternStacks.normalizeEmptyNbt(pattern.getInputs());
     }
 
     @Override
