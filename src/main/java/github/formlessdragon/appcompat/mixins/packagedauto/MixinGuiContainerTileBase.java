@@ -123,7 +123,7 @@ public abstract class MixinGuiContainerTileBase extends GuiContainer {
         }
     }
 
-    @Inject(method = "drawScreen", at = @At("TAIL"))
+    @Inject(method = "drawScreen", at = @At("TAIL"), remap = true, require = 1)
     private void appcompat$drawFalseCopyEmptyingTooltip(final int mouseX, final int mouseY, final float partialTicks, final CallbackInfo ci) {
         if (!(this.hoveredSlot instanceof SlotFalseCopy)) {
             return;

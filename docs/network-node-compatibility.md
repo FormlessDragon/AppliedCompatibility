@@ -37,3 +37,25 @@ source inspection rather than in-game integration tests.
 
 Client rendering, transformed mixin behavior in a running modpack and dedicated
 server acceptance still require game-level verification.
+
+## Production lifecycle injection mapping
+
+The topology tests manually create native nodes and do not apply Mixins. They
+therefore missed a second failure in the released jar: `remap = false` on a mod
+Mixin also disables mapping of selectors for overridden Minecraft methods.
+MMCE's `validate` and `invalidate` are named `func_145829_t` and `func_145843_s`
+in production. Without their injections, the shared node is never created by
+the tile lifecycle, while the delegated legacy proxy correctly refrains from
+creating it independently.
+
+The individual Minecraft-method injectors now explicitly use `remap = true`.
+The same issue affected PackagedAuto's NBT, screen drawing and recipe-holder
+tooltip injectors. `onChunkUnload` is a Forge method and keeps its stable name.
+All these hooks now require at least one successful injection instead of
+silently accepting a missing target.
+
+`./gradlew verifyProductionMixins` (also included in `check`) reads the remapped
+release jar, its configured refmap and the original SRG dependency jars. Eight
+checks ensure the required handlers resolve to methods that actually exist in
+those dependencies and have `require = 1`. These checks complement the topology
+tests; they do not substitute for applying Mixins in a running client/server.

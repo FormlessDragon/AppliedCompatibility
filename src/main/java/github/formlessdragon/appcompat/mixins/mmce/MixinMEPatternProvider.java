@@ -469,7 +469,7 @@ public abstract class MixinMEPatternProvider extends MixinMEMachineComponent imp
         compound.setBoolean("appcompat_terminal_visible", this.appcompat$terminalVisible);
     }
 
-    @Inject(method = "validate", at = @At("TAIL"))
+    @Inject(method = "validate", at = @At("TAIL"), remap = true, require = 1)
     private void appcompat$validatePatternProvider(final CallbackInfo ci) {
         appcompat$requestPatternUpdate();
     }

@@ -125,7 +125,8 @@ public abstract class MixinMEMachineComponent extends TileColorableMachineCompon
         }
     }
 
-    @Inject(method = "validate", at = @At("TAIL"))
+    // Vanilla overrides still need MCP -> SRG selector remapping on this mod class.
+    @Inject(method = "validate", at = @At("TAIL"), remap = true, require = 1)
     private void appcompat$createNode(final CallbackInfo ci) {
         GridHelper.onFirstTick((MEMachineComponent) (Object) this, tile -> {
             final IManagedGridNode node = this.appcompat$mainNode;
@@ -136,14 +137,14 @@ public abstract class MixinMEMachineComponent extends TileColorableMachineCompon
         });
     }
 
-    @Inject(method = "invalidate", at = @At("TAIL"))
+    @Inject(method = "invalidate", at = @At("TAIL"), remap = true, require = 1)
     private void appcompat$destroyOnInvalidate(final CallbackInfo ci) {
         if (this.appcompat$mainNode != null) {
             this.appcompat$mainNode.destroy();
         }
     }
 
-    @Inject(method = "onChunkUnload", at = @At("TAIL"))
+    @Inject(method = "onChunkUnload", at = @At("TAIL"), require = 1)
     private void appcompat$destroyOnUnload(final CallbackInfo ci) {
         if (this.appcompat$mainNode != null) {
             this.appcompat$mainNode.destroy();

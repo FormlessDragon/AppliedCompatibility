@@ -165,14 +165,14 @@ public abstract class MixinTileBase extends TileEntity implements PackagedAutoNo
         }
     }
 
-    @Inject(method = "readFromNBT", at = @At("TAIL"))
+    @Inject(method = "readFromNBT", at = @At("TAIL"), remap = true, require = 1)
     private void appcompat$readNode(final NBTTagCompound nbt, final CallbackInfo ci) {
         if (nbt.hasKey("Node")) {
             appcompat$mainNode().loadFromNBT(nbt.getCompoundTag("Node"));
         }
     }
 
-    @Inject(method = "writeToNBT", at = @At("TAIL"))
+    @Inject(method = "writeToNBT", at = @At("TAIL"), remap = true, require = 1)
     private void appcompat$writeNode(final NBTTagCompound nbt, final CallbackInfoReturnable<NBTTagCompound> cir) {
         final NBTTagCompound nodeTag = new NBTTagCompound();
         appcompat$mainNode().saveToNBT(nodeTag);
