@@ -7,6 +7,7 @@ import appeng.api.features.IGrinderRecipe;
 import appeng.api.features.IGrinderRecipeBuilder;
 import appeng.api.features.IGrinderRegistry;
 import appeng.api.features.IInscriberRegistry;
+import appeng.api.features.ILocatable;
 import appeng.api.features.ILocatableRegistry;
 import appeng.api.features.IMatterCannonAmmoRegistry;
 import appeng.api.features.IP2PTunnelRegistry;
@@ -532,5 +533,12 @@ public class RegistryContainer implements IRegistryContainer {
         ISpecialComparisonRegistry, IInscriberRegistry,
         ILocatableRegistry, IP2PTunnelRegistry, IMatterCannonAmmoRegistry,
         IRecipeHandlerRegistry, IWorldGen, IPartModels {
+
+        @Override
+        public ILocatable getLocatableBy(final long serial) {
+            // AE2S links access points by dimension and position. An old security-station
+            // serial cannot identify one. Callers handle a lookup miss as an unbound device.
+            return null;
+        }
     }
 }

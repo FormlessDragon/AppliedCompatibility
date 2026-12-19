@@ -8,6 +8,8 @@ import appeng.api.storage.data.IAEStack;
 import appeng.api.util.AEPartLocation;
 import appeng.core.sync.GuiBridge;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -15,11 +17,18 @@ import net.minecraft.world.World;
 public class Platform {
 
     public static boolean isClient() {
-        return false;
+        return !isServer();
     }
 
     public static boolean isServer() {
-        return false;
+        return ae2.util.Platform.isServer();
+    }
+
+    public static NBTTagCompound openNbtData(final ItemStack stack) {
+        if (!stack.hasTagCompound()) {
+            stack.setTagCompound(new NBTTagCompound());
+        }
+        return stack.getTagCompound();
     }
 
     public static void notifyBlocksOfNeighbors(final World world, final BlockPos pos) {

@@ -2,6 +2,7 @@ package appeng.fluids.util;
 
 import appeng.api.storage.data.IAEFluidStack;
 import appeng.util.inv.InvOperation;
+import github.kasuminova.mmce.common.util.AEFluidInventoryUpgradeable;
 import net.minecraft.init.Bootstrap;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.FluidRegistry;
@@ -125,6 +126,17 @@ class AEFluidInventoryTest {
         target.readFromNBT(tag, "tank");
         assertEquals(stack.getStackSize(), target.getFluidInSlot(0).getStackSize());
         assertNull(target.getFluidInSlot(1));
+    }
+
+    @Test
+    void mmceTankNotifiesItsOwnerOnTheServer() throws Exception {
+        onServer(() -> {
+            final AtomicInteger changes = new AtomicInteger();
+            final AEFluidInventoryUpgradeable inventory =
+                new AEFluidInventoryUpgradeable((tank, slot) -> changes.incrementAndGet(), 1, 1000);
+            inventory.setFluidInSlot(0, AEFluidStack.fromFluidStack(water(750)));
+            assertEquals(1, changes.get());
+        });
     }
 
     @Test

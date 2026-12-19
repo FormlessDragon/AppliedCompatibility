@@ -1,10 +1,12 @@
 package appeng.core.api;
 
+import appeng.api.networking.IGridNode;
 import appeng.api.parts.CableRenderMode;
 import appeng.api.parts.IPart;
 import appeng.api.parts.IPartHelper;
 import appeng.api.parts.IPartHost;
 import appeng.api.util.AEPartLocation;
+import github.formlessdragon.appcompat.bridge.enderioae.EnderIOLegacyExternalGridNode;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumActionResult;
@@ -56,6 +58,12 @@ public class ApiPart implements IPartHelper {
     }
 
     private record PartFacade(ae2.api.parts.IPart delegate) implements IPart {
+        @Nullable
+        @Override
+        public IGridNode getExternalFacingNode() {
+            final ae2.api.networking.IGridNode node = this.delegate.getExternalFacingNode();
+            return node == null ? null : new EnderIOLegacyExternalGridNode(node);
+        }
     }
 
     private record PartHostFacade(ae2.api.parts.IPartHost delegate) implements IPartHost {

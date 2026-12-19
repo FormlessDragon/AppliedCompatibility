@@ -1,5 +1,6 @@
 package appeng.container;
 
+import appeng.api.parts.IPart;
 import appeng.helpers.InventoryAction;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -20,6 +21,10 @@ public class AEBaseContainer extends Container {
     public AEBaseContainer(final InventoryPlayer ip, final Object anchor) {
         this.inventoryPlayer = ip;
         this.anchor = anchor;
+    }
+
+    public AEBaseContainer(final InventoryPlayer ip, final TileEntity tile, final IPart part) {
+        this(ip, tile != null ? tile : part);
     }
 
     public InventoryPlayer getInventoryPlayer() { return inventoryPlayer; }

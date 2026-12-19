@@ -2,6 +2,9 @@ package appeng.api.util;
 
 import net.minecraft.item.EnumDyeColor;
 
+import java.util.Arrays;
+import java.util.List;
+
 public enum AEColor {
     WHITE("White", "gui.appliedenergistics2.White", "white", EnumDyeColor.WHITE, 0xb4b4b4, 0xe0e0e0, 0xf9f9f9, 0x000000),
     ORANGE("Orange", "gui.appliedenergistics2.Orange", "orange", EnumDyeColor.ORANGE, 0xd9782f, 0xeca23c, 0xf2ba49, 0x000000),
@@ -23,7 +26,7 @@ public enum AEColor {
 
     public static final AEColor[] VALUES = values();
 
-    public static final AEColor[] VALID_COLORS = new AEColor[] {
+    public static final List<AEColor> VALID_COLORS = Arrays.asList(
         WHITE,
         ORANGE,
         MAGENTA,
@@ -40,7 +43,7 @@ public enum AEColor {
         GREEN,
         RED,
         BLACK
-    };
+    );
     public static final int TINTINDEX_DARK = 1;
     public static final int TINTINDEX_MEDIUM = 2;
     public static final int TINTINDEX_BRIGHT = 3;

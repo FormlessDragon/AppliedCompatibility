@@ -43,19 +43,27 @@ public class AEFluidStack implements IAEFluidStack {
     }
 
     public static AEFluidStack fromFluidStack(final FluidStack stack) {
-        if (stack == null || stack.getFluid() == null || stack.amount <= 0) {
+        if (stack == null || stack.getFluid() == null || stack.amount < 0) {
             return null;
         }
-        final AEFluidKey key = AEFluidKey.of(stack);
+        // GTCEu starts a record at zero. AE2S needs a positive sample to identify the fluid.
+        final AEFluidKey key = AEFluidKey.of(stack.amount == 0 ? new FluidStack(stack, 1) : stack);
         if (key == null) {
             return null;
         }
         return new AEFluidStack(key, stack.amount);
     }
 
-    public static AEFluidStack fromNBT(final NBTTagCompound nbt) {
+    // Static factories have no compiler-generated covariant bridges. Keep the AE2UEL return types.
+    public static IAEFluidStack fromNBT(final NBTTagCompound nbt) {
         if (nbt == null || nbt.isEmpty()) {
             return null;
+        }
+        if (!nbt.hasKey("key") && nbt.hasKey("Cnt")) {
+            // AE2UEL saves the fluid at the root and uses Cnt instead of Forge's Amount.
+            final AEFluidStack stack = fromFluidStack(FluidStack.loadFluidStackFromNBT(nbt));
+            return stack == null ? null : stack.setStackSize(nbt.getLong("Cnt"))
+                .setCountRequestable(nbt.getLong("Req")).setCraftable(nbt.getBoolean("Craft"));
         }
         final AEFluidKey key = AEFluidKey.fromTag(nbt.getCompoundTag("key"));
         if (key == null) {
@@ -67,7 +75,7 @@ public class AEFluidStack implements IAEFluidStack {
         return stack;
     }
 
-    public static AEFluidStack fromPacket(final ByteBuf data) {
+    public static IAEFluidStack fromPacket(final ByteBuf data) {
         final PacketBuffer packet = new PacketBuffer(data);
         final AEFluidKey key = AEFluidKey.fromPacket(packet);
         if (key == null) {

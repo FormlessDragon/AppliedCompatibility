@@ -32,6 +32,29 @@ two-argument fluid callback remains supported through a default detailed callbac
 API has no equivalent of AE2UEL's per-action security service, so this adapter
 does not implement separate legacy permission categories.
 
+## Loading existing buses and inventories
+
+MMCE 2.3.3 reads a fluid bus's tanks before its input filters. Its compiled
+reader calls `AEFluidStack.fromNBT(NBTTagCompound)` with the return type
+`IAEFluidStack`. The JVM includes that return type in the method descriptor.
+Returning the concrete class in AppCompat 1.0.5 caused a `NoSuchMethodError`
+and stopped the load before MMCE could read `config`. Static factories need
+the exact AE2UEL descriptor because Java cannot generate a covariant bridge
+for them. This also affects MMCE's output bus and the auxiliary fluid tank
+that the pattern provider loads before its pattern slots. GTCEu's item and
+fluid lists use the same legacy entry points.
+
+The readers accept AppCompat's nested `key` and AE2UEL's flat item or fluid
+tags with `Cnt`, `Req` and `Craft`. Writers retain AppCompat's format. A
+zero-amount fluid can identify a GTCEu list entry before its count is added.
+Item and upgrade inventories accept both direct lists and legacy compounds
+containing `Items`. Back up the world before loading it. If an earlier save
+already replaced a filter with empty data, restore that data from a backup
+or configure the filter again.
+
+AE2S uses location-based links. An old security-station serial cannot resolve
+to a specific access point and is reported as unbound.
+
 ## Optional shared MMCE nodes
 
 An MMCE addon can implement `MMCEProxyNodeHost` to supply its legacy proxy's
@@ -49,7 +72,13 @@ installed.
 
 ## Verification
 
-The normal upstream command is `./gradlew compileJava test` with Java 25.
+Run `./gradlew check` with Java 25. In addition to the normal tests,
+`verifyProductionApi` checks the remapped JAR against precompiled runtime and
+optional callers. It checks overloads of exposed methods, save/load entry
+points and selected AE2UEL descriptors, including covariant bridges.
+`verifyProductionMixins` checks injection targets in production dependencies.
+The API check does not establish runtime reachability of replaced integrations.
+
 The added tests cover fluid simulation, capacities, partial-fill callbacks,
 long amounts, fluid tags, invalid requests, NBT replacement, callback
 compatibility, packet snapshots, decoder reuse and invalid packet sizes.

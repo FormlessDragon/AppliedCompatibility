@@ -10,8 +10,12 @@ public class DimensionalCoord {
     private final BlockPos pos;
 
     public DimensionalCoord(final TileEntity tile) {
-        this.world = tile.getWorld();
-        this.pos = tile.getPos();
+        this(tile.getWorld(), tile.getPos());
+    }
+
+    public DimensionalCoord(final World world, final BlockPos pos) {
+        this.world = world;
+        this.pos = pos;
     }
 
     public World getWorld() {

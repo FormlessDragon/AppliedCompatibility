@@ -46,17 +46,19 @@ public class AEItemStack implements IAEItemStack {
         return new AEItemStack(key, stack.getCount());
     }
 
-    public static AEItemStack fromNBT(final NBTTagCompound nbt) {
+    // AE2UEL's fromNBT returns the interface, while fromItemStack and fromPacket return the class.
+    public static IAEItemStack fromNBT(final NBTTagCompound nbt) {
         if (nbt == null || nbt.isEmpty()) {
             return null;
         }
-        final AEItemKey key = AEItemKey.fromTag(nbt.getCompoundTag("key"));
+        final boolean legacy = !nbt.hasKey("key") && nbt.hasKey("Cnt");
+        final AEItemKey key = AEItemKey.fromTag(legacy ? nbt : nbt.getCompoundTag("key"));
         if (key == null) {
             return null;
         }
-        final AEItemStack stack = new AEItemStack(key, nbt.getLong("amount"));
-        stack.countRequestable = nbt.getLong("requestable");
-        stack.craftable = nbt.getBoolean("craftable");
+        final AEItemStack stack = new AEItemStack(key, nbt.getLong(legacy ? "Cnt" : "amount"));
+        stack.countRequestable = nbt.getLong(legacy ? "Req" : "requestable");
+        stack.craftable = nbt.getBoolean(legacy ? "Craft" : "craftable");
         return stack;
     }
 

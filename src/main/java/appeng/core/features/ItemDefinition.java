@@ -42,7 +42,7 @@ public class ItemDefinition implements IItemDefinition {
     }
 
     @Override
-    public final Optional<Item> maybeItem() {
+    public Optional<Item> maybeItem() {
         if (this.definition != null) {
             return Optional.ofNullable(this.definition.asItem());
         }

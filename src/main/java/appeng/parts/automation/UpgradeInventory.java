@@ -1,15 +1,16 @@
 package appeng.parts.automation;
 
 import appeng.api.config.Upgrades;
+import appeng.helpers.ItemStackHelper;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jspecify.annotations.NonNull;
 
 import java.util.Arrays;
+import java.util.Iterator;
 
-public class UpgradeInventory implements IItemHandlerModifiable {
+public class UpgradeInventory implements IItemHandlerModifiable, Iterable<ItemStack> {
 
     protected final ItemStack[] stacks;
 
@@ -19,9 +20,12 @@ public class UpgradeInventory implements IItemHandlerModifiable {
 
     public UpgradeInventory(final int slots) {
         this.stacks = new ItemStack[slots];
-        for (int i = 0; i < slots; i++) {
-            this.stacks[i] = ItemStack.EMPTY;
-        }
+        Arrays.fill(this.stacks, ItemStack.EMPTY);
+    }
+
+    @Override
+    public Iterator<ItemStack> iterator() {
+        return Arrays.asList(this.stacks).iterator();
     }
 
     public int getInstalledUpgrades(final Upgrades u) {
@@ -81,28 +85,15 @@ public class UpgradeInventory implements IItemHandlerModifiable {
         return existing.copy();
     }
 
+    public void readFromNBT(final NBTTagCompound data) {
+        ItemStackHelper.readInventory(this.stacks, data, "Items");
+    }
+
     public void readFromNBT(final NBTTagCompound data, final String name) {
-        Arrays.fill(this.stacks, ItemStack.EMPTY);
-        final NBTTagList list = data.getTagList(name, 10);
-        for (int i = 0; i < list.tagCount(); i++) {
-            final NBTTagCompound tag = list.getCompoundTagAt(i);
-            final int slot = tag.getByte("Slot") & 255;
-            if (slot >= 0 && slot < this.stacks.length) {
-                this.stacks[slot] = new ItemStack(tag);
-            }
-        }
+        ItemStackHelper.readInventory(this.stacks, data, name);
     }
 
     public void writeToNBT(final NBTTagCompound data, final String name) {
-        final NBTTagList list = new NBTTagList();
-        for (int i = 0; i < this.stacks.length; i++) {
-            if (!this.stacks[i].isEmpty()) {
-                final NBTTagCompound tag = new NBTTagCompound();
-                tag.setByte("Slot", (byte) i);
-                this.stacks[i].writeToNBT(tag);
-                list.appendTag(tag);
-            }
-        }
-        data.setTag(name, list);
+        ItemStackHelper.writeInventory(this.stacks, data, name);
     }
 }

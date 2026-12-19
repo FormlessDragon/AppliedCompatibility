@@ -1,18 +1,19 @@
 package co.neeve.nae2.common.registration.definitions;
 
 import appeng.api.definitions.IItemDefinition;
+import appeng.core.features.DamagedItemDefinition;
 import github.formlessdragon.appcompat.bridge.ae.LegacyAeItemMappings;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 
 import java.util.Optional;
 
-public final class Parts {
+public final class Parts implements PartDefinitions {
 
     private static final String PART = "nae2:part";
     private final Object2ObjectOpenHashMap<String, IItemDefinition> byId = new Object2ObjectOpenHashMap<>();
-    private final IItemDefinition beamFormer = this.part("beam_former", 0);
-    private final IItemDefinition p2pTunnelInterface = this.part("p2p_tunnel_interface", 1);
-    private final IItemDefinition exposer = this.part("exposer", 2);
+    private final DamagedItemDefinition beamFormer = this.part("beam_former", 0);
+    private final DamagedItemDefinition p2pTunnelInterface = this.part("p2p_tunnel_interface", 1);
+    private final DamagedItemDefinition exposer = this.part("exposer", 2);
 
     public Optional<IItemDefinition> getById(final String id) {
         return Optional.ofNullable(this.byId.get(id));
@@ -25,12 +26,15 @@ public final class Parts {
         return Optional.of(PartType.VALUES[itemDamage]);
     }
 
-    public IItemDefinition getBeamFormer() { return this.beamFormer; }
-    public IItemDefinition p2pTunnelInterface() { return this.p2pTunnelInterface; }
-    public IItemDefinition exposer() { return this.exposer; }
+    @Override
+    public DamagedItemDefinition getBeamFormer() { return this.beamFormer; }
+    @Override
+    public DamagedItemDefinition p2pTunnelInterface() { return this.p2pTunnelInterface; }
+    @Override
+    public DamagedItemDefinition exposer() { return this.exposer; }
 
-    private IItemDefinition part(final String id, final int meta) {
-        final IItemDefinition definition = LegacyAeItemMappings.itemDefinition(PART, meta);
+    private DamagedItemDefinition part(final String id, final int meta) {
+        final DamagedItemDefinition definition = new DamagedItemDefinition(LegacyAeItemMappings.itemDefinition(PART, meta));
         this.byId.put(id, definition);
         return definition;
     }
@@ -56,4 +60,11 @@ public final class Parts {
             return this.ordinal();
         }
     }
+}
+
+// Keep bridges for addons compiled against AppCompat's original interface return types.
+interface PartDefinitions {
+    IItemDefinition getBeamFormer();
+    IItemDefinition p2pTunnelInterface();
+    IItemDefinition exposer();
 }

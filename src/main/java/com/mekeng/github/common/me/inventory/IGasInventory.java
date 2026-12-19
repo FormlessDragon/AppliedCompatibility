@@ -11,6 +11,11 @@ public interface IGasInventory {
 
     GasTank[] tanks();
 
+    // MMCE calls this on GasInventory, while older MekEng clients call it on the interface.
+    default GasTank[] getTanks() {
+        return tanks();
+    }
+
     GasStack getGasStack(int slot);
 
     int addGas(int slot, GasStack gas, boolean simulate);

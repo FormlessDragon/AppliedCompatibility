@@ -1,34 +1,51 @@
 package appeng.tile.inventory;
 
+import appeng.helpers.ItemStackHelper;
 import appeng.util.inv.IAEAppEngInventory;
 import appeng.util.inv.InvOperation;
 import appeng.util.inv.filter.IAEItemFilter;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jspecify.annotations.NonNull;
 
 import java.util.Arrays;
+import java.util.Iterator;
 
-public class AppEngInternalInventory implements IItemHandlerModifiable {
+public class AppEngInternalInventory implements IItemHandlerModifiable, Iterable<ItemStack> {
 
     private final IAEAppEngInventory host;
     private final ItemStack[] stacks;
-    private final int maxStack;
-    private final IAEItemFilter filter;
+    protected final int[] maxStack;
+    protected IAEItemFilter filter;
 
     public AppEngInternalInventory(final IAEAppEngInventory inventory, final int size) {
         this(inventory, size, 64, null);
     }
 
+    public AppEngInternalInventory(final IAEAppEngInventory host, final int slots, final int maxStack) {
+        this(host, slots, maxStack, null);
+    }
+
     public AppEngInternalInventory(final IAEAppEngInventory host, final int slots, final int maxStack, final IAEItemFilter filter) {
         this.host = host;
         this.stacks = new ItemStack[slots];
-        for (int i = 0; i < slots; i++) {
-            this.stacks[i] = ItemStack.EMPTY;
-        }
-        this.maxStack = maxStack;
+        Arrays.fill(this.stacks, ItemStack.EMPTY);
+        this.maxStack = new int[slots];
+        Arrays.fill(this.maxStack, maxStack);
+        this.filter = filter;
+    }
+
+    @Override
+    public Iterator<ItemStack> iterator() {
+        return Arrays.asList(this.stacks).iterator();
+    }
+
+    public IAEAppEngInventory getTileEntity() {
+        return this.host;
+    }
+
+    public void setFilter(final IAEItemFilter filter) {
         this.filter = filter;
     }
 
@@ -54,7 +71,7 @@ public class AppEngInternalInventory implements IItemHandlerModifiable {
 
     @Override
     public int getSlotLimit(final int slot) {
-        return this.maxStack;
+        return this.maxStack[slot];
     }
 
     @Override
@@ -66,7 +83,10 @@ public class AppEngInternalInventory implements IItemHandlerModifiable {
             return stack;
         }
         final ItemStack existing = this.stacks[slot];
-        final int limit = Math.min(this.maxStack, stack.getMaxStackSize());
+        final int limit = Math.min(getSlotLimit(slot), stack.getMaxStackSize());
+        if (limit <= 0) {
+            return stack;
+        }
         if (!existing.isEmpty()) {
             if (!ItemStack.areItemsEqual(existing, stack) || !ItemStack.areItemStackTagsEqual(existing, stack)) {
                 return stack;
@@ -129,28 +149,15 @@ public class AppEngInternalInventory implements IItemHandlerModifiable {
         return extracted;
     }
 
+    public void readFromNBT(final NBTTagCompound data) {
+        ItemStackHelper.readInventory(this.stacks, data, "Items");
+    }
+
     public void readFromNBT(final NBTTagCompound data, final String name) {
-        Arrays.fill(this.stacks, ItemStack.EMPTY);
-        final NBTTagList list = data.getTagList(name, 10);
-        for (int i = 0; i < list.tagCount(); i++) {
-            final NBTTagCompound tag = list.getCompoundTagAt(i);
-            final int slot = tag.getByte("Slot") & 255;
-            if (slot >= 0 && slot < this.stacks.length) {
-                this.stacks[slot] = new ItemStack(tag);
-            }
-        }
+        ItemStackHelper.readInventory(this.stacks, data, name);
     }
 
     public void writeToNBT(final NBTTagCompound data, final String name) {
-        final NBTTagList list = new NBTTagList();
-        for (int i = 0; i < this.stacks.length; i++) {
-            if (!this.stacks[i].isEmpty()) {
-                final NBTTagCompound tag = new NBTTagCompound();
-                tag.setByte("Slot", (byte) i);
-                this.stacks[i].writeToNBT(tag);
-                list.appendTag(tag);
-            }
-        }
-        data.setTag(name, list);
+        ItemStackHelper.writeInventory(this.stacks, data, name);
     }
 }

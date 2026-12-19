@@ -1,16 +1,16 @@
 package appeng.fluids.util;
 
-import appeng.api.storage.data.IAEFluidStack;
+import appeng.api.storage.data.IAEStack;
 
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 
-public class MeaningfulFluidIterator implements Iterator<IAEFluidStack> {
+public class MeaningfulFluidIterator<T extends IAEStack<?>> implements Iterator<T> {
 
-    private final Iterator<IAEFluidStack> parent;
-    private IAEFluidStack next;
+    private final Iterator<T> parent;
+    private T next;
 
-    public MeaningfulFluidIterator(final Iterator<IAEFluidStack> parent) {
+    public MeaningfulFluidIterator(final Iterator<T> parent) {
         this.parent = parent;
         advance();
     }
@@ -21,11 +21,11 @@ public class MeaningfulFluidIterator implements Iterator<IAEFluidStack> {
     }
 
     @Override
-    public IAEFluidStack next() {
+    public T next() {
         if (this.next == null) {
             throw new NoSuchElementException();
         }
-        final IAEFluidStack result = this.next;
+        final T result = this.next;
         advance();
         return result;
     }
@@ -33,7 +33,7 @@ public class MeaningfulFluidIterator implements Iterator<IAEFluidStack> {
     private void advance() {
         this.next = null;
         while (this.parent.hasNext()) {
-            final IAEFluidStack candidate = this.parent.next();
+            final T candidate = this.parent.next();
             if (candidate != null && candidate.isMeaningful()) {
                 this.next = candidate;
                 return;

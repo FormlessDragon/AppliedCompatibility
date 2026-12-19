@@ -21,6 +21,13 @@ runtimeTestProductionMods.canBeConsumed = false
 runtimeTestProductionMods.canBeResolved = true
 runtimeTestProductionMods.transitive = false
 
+// Capture optional callers (including GTCEu) before Unimined substitutes MCP artifacts.
+// These jars belong in the linkage check only, not in the staged game instance.
+def apiCompileOnlyMods = configurations.detachedConfiguration(
+    *configurations.modCompileOnly.dependencies.collect { it.copy() }
+)
+apiCompileOnlyMods.transitive = false
+
 [configurations.modImplementation, configurations.modRuntimeOnly].each { sourceConfiguration ->
     sourceConfiguration.dependencies.each { dependency ->
         if (!(dependency instanceof ModuleDependency)) {
@@ -129,35 +136,6 @@ runtimeTestProductionMods.incoming.artifactView {}.artifacts.each { artifact ->
     }
 }
 
-// Check injection selectors against the shipped SRG mod jars, not the MCP test classpath.
-// Plain-JVM topology tests do not run the Mixin transformer and cannot catch missing selectors.
-def productionMixinTestClass = 'github.formlessdragon.appcompat.mixins.ProductionMixinTargetsTest'
-tasks.named('test', Test) {
-    exclude productionMixinTestClass.replace('.', '/') + '.class'
-}
-def verifyProductionMixins = tasks.register('verifyProductionMixins', Test) {
-    group = 'verification'
-    description = 'Verifies required Mixin selectors in the production jar against SRG dependencies.'
-    dependsOn productionJarTask, tasks.named('testClasses')
-    testClassesDirs = sourceSets.test.output.classesDirs
-    classpath = tasks.named('test', Test).get().classpath
-    javaLauncher = tasks.named('test', Test).get().javaLauncher
-    useJUnitPlatform()
-    include productionMixinTestClass.replace('.', '/') + '.class'
-    def checkedJar = providers.gradleProperty('productionMixinJar')
-        .map { file(it) }
-        .orElse(productionJarTask.flatMap { it.archiveFile }.map { it.asFile })
-    inputs.file(checkedJar)
-    inputs.files(runtimeProductionFiles)
-    doFirst {
-        systemProperty 'appcompat.productionJar', checkedJar.get().absolutePath
-        systemProperty 'appcompat.productionMods', runtimeProductionFiles.collect { it.absolutePath }.join(File.pathSeparator)
-    }
-}
-tasks.named('check') {
-    dependsOn verifyProductionMixins
-}
-
 def runtimeFallbackTasks = []
 def runtimeFallbackInputDir = layout.buildDirectory.dir(
     'runtime-test/inputs'
@@ -226,7 +204,41 @@ def runtimeMcpRemapTask = tasks.register('runtimeTestRemapMcp') {
     }
 }
 
+// Read the remapped release and independent, precompiled callers.
+def registerProductionTest = { String taskName, String testClass, String purpose, FileCollection mods ->
+    def pattern = testClass.replace('.', '/') + '.class'
+    tasks.named('test', Test) { exclude pattern }
+    def verification = tasks.register(taskName, Test) {
+        group = 'verification'
+        description = purpose
+        dependsOn productionJarTask, tasks.named('testClasses')
+        testClassesDirs = sourceSets.test.output.classesDirs
+        classpath = tasks.named('test', Test).get().classpath
+        javaLauncher = tasks.named('test', Test).get().javaLauncher
+        useJUnitPlatform()
+        include pattern
+        def checkedJar = providers.gradleProperty('productionMixinJar')
+            .map { file(it) }
+            .orElse(productionJarTask.flatMap { it.archiveFile }.map { it.asFile })
+        inputs.file(checkedJar)
+        inputs.files(mods)
+        doFirst {
+            systemProperty 'appcompat.productionJar', checkedJar.get().absolutePath
+            systemProperty 'appcompat.productionMods', mods.asPath
+        }
+    }
+    tasks.named('check') { dependsOn verification }
+}
 
+registerProductionTest('verifyProductionMixins',
+    'github.formlessdragon.appcompat.mixins.ProductionMixinTargetsTest',
+    'Verifies required Mixin selectors in the production jar against SRG dependencies.',
+    files(runtimeProductionFiles))
+registerProductionTest('verifyProductionApi',
+    'github.formlessdragon.appcompat.ProductionLegacyApiTest',
+    'Verifies legacy method descriptors against runtime and optional mod callers.',
+    // The legacy APIs keep their names in MCP and SRG. Dev-only dependencies need no game remap here.
+    files(runtimeProductionFiles, runtimeFallbackArtifacts.collect { it.file }, apiCompileOnlyMods))
 
 tasks.register('stageRuntimeTestMods', Sync) {
     dependsOn productionJarTask

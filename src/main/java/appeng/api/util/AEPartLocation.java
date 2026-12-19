@@ -25,6 +25,10 @@ public enum AEPartLocation {
         };
     }
 
+    public AEPartLocation getOpposite() {
+        return this == INTERNAL ? INTERNAL : fromFacing(getFacing().getOpposite());
+    }
+
     public EnumFacing getFacing() {
         return switch (this) {
             case DOWN -> EnumFacing.DOWN;
