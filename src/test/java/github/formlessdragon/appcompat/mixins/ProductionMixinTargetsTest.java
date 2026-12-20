@@ -25,8 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /**
- * Reads the release bytecode and its refmap without loading mod classes. Targets come from the
- * actual SRG dependency jars; using the remapped development classpath would hide this regression.
+ * Reads the release bytecode and its refmap without loading mod classes. Minecraft overrides
+ * must resolve in SRG dependency jars. The two AE2S card hooks have stable, unmapped names.
  * Run with verifyProductionMixins (also part of check).
  */
 class ProductionMixinTargetsTest {
@@ -35,12 +35,22 @@ class ProductionMixinTargetsTest {
     static Stream<Hook> hooks() {
         final String machine = "github/kasuminova/mmce/common/tile/base/MEMachineComponent";
         final String provider = "github/kasuminova/mmce/common/tile/MEPatternProvider";
+        final String card = "ae2/items/tools/MemoryCardItem";
+        final String mirror = "github/kasuminova/mmce/common/block/appeng/BlockMEPatternMirrorImage";
         final String packaged = "thelm/packagedauto/";
         return Stream.of(
             new Hook("mmce/MixinMEMachineComponent", "appcompat$createNode", machine, "func_145829_t", "()V"),
             new Hook("mmce/MixinMEMachineComponent", "appcompat$destroyOnInvalidate", machine, "func_145843_s", "()V"),
             new Hook("mmce/MixinMEMachineComponent", "appcompat$destroyOnUnload", machine, "onChunkUnload", "()V"),
             new Hook("mmce/MixinMEPatternProvider", "appcompat$validatePatternProvider", provider, "func_145829_t", "()V"),
+            new Hook("mmce/MixinMemoryCardItem", "appcompat$allowSettingsTransfer", card, "onItemUseFirst",
+                "(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;"
+                    + "Lnet/minecraft/util/EnumFacing;FFFLnet/minecraft/util/EnumHand;)Lnet/minecraft/util/EnumActionResult;"),
+            new Hook("mmce/MixinMemoryCardItem", "appcompat$clearLegacySettings", card, "clearCard",
+                "(Lnet/minecraft/item/ItemStack;)V"),
+            new Hook("mmce/MixinBlockMEPatternMirrorImage", "appcompat$saveBinding", mirror, "func_180639_a",
+                "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;"
+                    + "Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/util/EnumHand;Lnet/minecraft/util/EnumFacing;FFF)Z"),
             new Hook("packagedauto/MixinTileBase", "appcompat$readNode", packaged + "tile/TileBase",
                 "func_145839_a", "(Lnet/minecraft/nbt/NBTTagCompound;)V"),
             new Hook("packagedauto/MixinTileBase", "appcompat$writeNode", packaged + "tile/TileBase",
@@ -73,6 +83,7 @@ class ProductionMixinTargetsTest {
                 .findFirst().orElseThrow();
             final AnnotationNode injector = handler.visibleAnnotations.stream()
                 .filter(a -> a.desc.equals("Lorg/spongepowered/asm/mixin/injection/Inject;")
+                    || a.desc.equals("Lorg/spongepowered/asm/mixin/injection/Redirect;")
                     || a.desc.equals("Lorg/spongepowered/asm/mixin/injection/ModifyArg;"))
                 .findFirst().orElseThrow();
             final List<?> selectors = (List<?>) value(injector, "method");

@@ -32,6 +32,20 @@ two-argument fluid callback remains supported through a default detailed callbac
 API has no equivalent of AE2UEL's per-action security service, so this adapter
 does not implement separate legacy permission categories.
 
+## Binding a mechanical pattern mirror
+
+Hold a regular AE2S memory card in the main hand. Sneak and right-click the
+ME mechanical pattern provider, then release sneak and right-click the mirror.
+Right-click the mirror with an empty hand to check its saved coordinates.
+MMCE looks up the provider in the mirror's dimension, so both blocks need to
+be in the same dimension and the provider must be loaded to supply patterns.
+
+The card passes these clicks to MMCE before AE2S can clear its settings.
+MMCE stores the block key in `Config` and the packed position in `Data.Pos`.
+The mirror marks its chunk dirty after a successful binding. The same card
+interface supports copying settings between matching MMCE buses. Clearing
+the card also removes the old MMCE data.
+
 ## Loading existing buses and inventories
 
 MMCE 2.3.3 reads a fluid bus's tanks before its input filters. Its compiled

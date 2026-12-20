@@ -233,7 +233,11 @@ def registerProductionTest = { String taskName, String testClass, String purpose
 registerProductionTest('verifyProductionMixins',
     'github.formlessdragon.appcompat.mixins.ProductionMixinTargetsTest',
     'Verifies required Mixin selectors in the production jar against SRG dependencies.',
-    files(runtimeProductionFiles))
+    // AE2S only publishes a dev artifact here. Its Forge onItemUseFirst and AE2S clearCard
+    // keep the same names and descriptors in both namespaces.
+    files(runtimeProductionFiles, runtimeFallbackArtifacts.findAll {
+        it.variant.owner.module == 'Applied-Energistics-2-Supergiant'
+    }.collect { it.file }))
 registerProductionTest('verifyProductionApi',
     'github.formlessdragon.appcompat.ProductionLegacyApiTest',
     'Verifies legacy method descriptors against runtime and optional mod callers.',
