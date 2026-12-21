@@ -386,11 +386,15 @@ public abstract class MixinMEPatternProvider extends MixinMEMachineComponent imp
      */
     @Overwrite
     private void returnItems() {
-        final IManagedGridNode node = this.getMainNode();
-        if (!this.shouldReturnItems || node == null || !node.isActive() || !node.isPowered()) {
+        if (!this.shouldReturnItems) {
             return;
         }
+        // MMCE only schedules a new click when this task is no longer pending.
         this.shouldReturnItems = false;
+        final IManagedGridNode node = this.getMainNode();
+        if (node == null || !node.isActive() || !node.isPowered()) {
+            return;
+        }
         this.machineCompleted = true;
         synchronized (this.handler) {
             returnItem(this.handler);

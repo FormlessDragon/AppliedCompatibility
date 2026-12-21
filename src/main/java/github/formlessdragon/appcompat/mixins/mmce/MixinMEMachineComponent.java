@@ -13,6 +13,7 @@ import ae2.api.util.AECableType;
 import ae2.me.helpers.IGridConnectedTile;
 import ae2.me.helpers.TileNodeListener;
 import appeng.me.helpers.AENetworkProxy;
+import github.formlessdragon.appcompat.bridge.ae.ManagedNodeData;
 import github.kasuminova.mmce.common.tile.base.MEMachineComponent;
 import hellfirepvp.modularmachinery.common.tiles.base.TileColorableMachineComponent;
 import net.minecraft.item.ItemStack;
@@ -35,6 +36,9 @@ public abstract class MixinMEMachineComponent extends TileColorableMachineCompon
     @Unique
     protected IManagedGridNode appcompat$mainNode;
 
+    @Unique
+    private ManagedNodeData appcompat$nodeData;
+
     @Shadow
     public abstract ItemStack getVisualItemStack();
 
@@ -52,12 +56,13 @@ public abstract class MixinMEMachineComponent extends TileColorableMachineCompon
             }
         }
         final IGridConnectedTile owner = this;
+        this.appcompat$nodeData = new ManagedNodeData("appcompat_proxy");
         this.appcompat$mainNode = GridHelper.createManagedNode(owner, TileNodeListener.INSTANCE)
                                             .setVisualRepresentation(getVisualItemStack())
                                             .setInWorldNode(true)
                                             .setIdlePowerUsage(1.0D)
                                             .setFlags(GridFlags.REQUIRE_CHANNEL)
-                                            .setTagName("appcompat_proxy");
+                                            .setTagName(this.appcompat$nodeData.tagName());
 
         if (this instanceof IGridTickable tickable) {
             this.appcompat$mainNode.addService(IGridTickable.class, tickable);
@@ -83,6 +88,8 @@ public abstract class MixinMEMachineComponent extends TileColorableMachineCompon
                 this.appcompat$mainNode.destroy();
             }
             this.appcompat$mainNode = node;
+            // An addon-supplied node owns its own tag name.
+            this.appcompat$nodeData = null;
         }
         getProxy().getManagedHost().useExternalNode(node);
     }
@@ -113,14 +120,21 @@ public abstract class MixinMEMachineComponent extends TileColorableMachineCompon
 
     @Inject(method = "writeCustomNBT", at = @At("TAIL"))
     private void appcompat$writeNode(final NBTTagCompound compound, final CallbackInfo ci) {
-        if (this.appcompat$mainNode != null) {
+        if (this.appcompat$nodeData != null) {
+            this.appcompat$nodeData.save(this.appcompat$mainNode, compound);
+        } else if (this.appcompat$mainNode != null) {
             this.appcompat$mainNode.saveToNBT(compound);
         }
     }
 
     @Inject(method = "readCustomNBT", at = @At("TAIL"))
     private void appcompat$readNode(final NBTTagCompound compound, final CallbackInfo ci) {
-        if (!world.isRemote && this.appcompat$mainNode != null) {
+        if (world != null && world.isRemote) {
+            return;
+        }
+        if (this.appcompat$nodeData != null) {
+            this.appcompat$nodeData.load(this.appcompat$mainNode, compound);
+        } else if (this.appcompat$mainNode != null) {
             this.appcompat$mainNode.loadFromNBT(compound);
         }
     }
@@ -131,7 +145,11 @@ public abstract class MixinMEMachineComponent extends TileColorableMachineCompon
         GridHelper.onFirstTick((MEMachineComponent) (Object) this, tile -> {
             final IManagedGridNode node = this.appcompat$mainNode;
             if (node != null && !node.isReady()) {
-                node.create(tile.getWorld(), tile.getPos());
+                if (this.appcompat$nodeData != null) {
+                    this.appcompat$nodeData.create(node, tile.getWorld(), tile.getPos());
+                } else {
+                    node.create(tile.getWorld(), tile.getPos());
+                }
                 onMainNodeStateChanged(IGridNodeListener.State.GRID_BOOT);
             }
         });

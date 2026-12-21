@@ -1,7 +1,11 @@
 package appeng.parts.automation;
 
+import ae2.core.definitions.AEItems;
+import ae2.util.Platform;
 import appeng.api.config.Upgrades;
 import appeng.helpers.ItemStackHelper;
+import appeng.util.inv.IAEAppEngInventory;
+import appeng.util.inv.InvOperation;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.items.IItemHandlerModifiable;
@@ -13,12 +17,18 @@ import java.util.Iterator;
 public class UpgradeInventory implements IItemHandlerModifiable, Iterable<ItemStack> {
 
     protected final ItemStack[] stacks;
+    private final IAEAppEngInventory host;
 
     public UpgradeInventory() {
         this(5);
     }
 
     public UpgradeInventory(final int slots) {
+        this(null, slots);
+    }
+
+    protected UpgradeInventory(final IAEAppEngInventory host, final int slots) {
+        this.host = host;
         this.stacks = new ItemStack[slots];
         Arrays.fill(this.stacks, ItemStack.EMPTY);
     }
@@ -29,7 +39,23 @@ public class UpgradeInventory implements IItemHandlerModifiable, Iterable<ItemSt
     }
 
     public int getInstalledUpgrades(final Upgrades u) {
-        return 0;
+        // MMCE restores tank capacity from this inventory before a GUI exists.
+        final var card = switch (u) {
+            case CAPACITY -> AEItems.CAPACITY_CARD;
+            case REDSTONE -> AEItems.REDSTONE_CARD;
+            case SPEED -> AEItems.SPEED_CARD;
+            case FUZZY -> AEItems.FUZZY_CARD;
+            case INVERTER -> AEItems.INVERTER_CARD;
+            case CRAFTING -> AEItems.CRAFTING_CARD;
+            case PATTERN_CAPACITY -> AEItems.PATTERN_EXPANSION_CARD;
+        };
+        int installed = 0;
+        for (final ItemStack stack : this.stacks) {
+            if (!stack.isEmpty() && card.is(stack)) {
+                installed++;
+            }
+        }
+        return installed;
     }
 
     @Override
@@ -44,7 +70,16 @@ public class UpgradeInventory implements IItemHandlerModifiable, Iterable<ItemSt
 
     @Override
     public void setStackInSlot(final int slot, final @NonNull ItemStack stack) {
-        this.stacks[slot] = stack == null ? ItemStack.EMPTY : stack;
+        updateSlot(slot, stack == null ? ItemStack.EMPTY : stack, InvOperation.SET);
+    }
+
+    private void updateSlot(final int slot, final ItemStack stack, final InvOperation operation) {
+        final ItemStack previous = this.stacks[slot];
+        this.stacks[slot] = stack;
+        if (this.host != null && Platform.isServer() && !ItemStack.areItemStacksEqual(previous, stack)) {
+            this.host.onChangeInventory(this, slot, operation, previous, stack);
+            this.host.saveChanges();
+        }
     }
 
     @Override
@@ -63,7 +98,7 @@ public class UpgradeInventory implements IItemHandlerModifiable, Iterable<ItemSt
         if (!simulate) {
             final ItemStack toStore = stack.copy();
             toStore.setCount(1);
-            this.stacks[slot] = toStore;
+            updateSlot(slot, toStore, InvOperation.INSERT);
         }
         if (stack.getCount() <= 1) {
             return ItemStack.EMPTY;
@@ -80,7 +115,7 @@ public class UpgradeInventory implements IItemHandlerModifiable, Iterable<ItemSt
         }
         final ItemStack existing = this.stacks[slot];
         if (!simulate) {
-            this.stacks[slot] = ItemStack.EMPTY;
+            updateSlot(slot, ItemStack.EMPTY, InvOperation.EXTRACT);
         }
         return existing.copy();
     }

@@ -17,6 +17,8 @@ public final class JechSearchCompatibility {
         "ae2.client.gui.me.patternaccess.PatternAccessDisplaySupport:stackMatchesInputFilter",
         "ae2.client.gui.me.patternaccess.PatternAccessDisplaySupport:stackMatchesOutputFilter",
         "ae2.items.tools.advancedmemorycard.AdvancedMemoryCardFilterLogic:matchesSearch",
+        "ae2.me.service.ActivePatternProviderDirectory:matchesDirectoryQuery",
+        // Earlier AE2S versions filtered the provider list in the container.
         "ae2.container.implementations.ContainerProviderSelect:rebuildFilteredEntries"
     };
 

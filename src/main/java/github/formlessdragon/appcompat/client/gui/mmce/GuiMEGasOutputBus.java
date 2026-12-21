@@ -58,8 +58,7 @@ public class GuiMEGasOutputBus extends GuiMEBusBase<ContainerMEGasOutputBus> {
                 continue;
             }
             final int x = 8 + 18 * i;
-            final int capacity = getCapacity();
-            final int filledHeight = Math.max(1, (int) Math.round((double) amount * height / capacity));
+            final int filledHeight = tankFillHeight(amount, getCapacity(), height);
             drawGasIconColumn(key, x, y + height - filledHeight, filledHeight);
         }
     }

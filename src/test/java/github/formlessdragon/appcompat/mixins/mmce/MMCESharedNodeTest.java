@@ -7,31 +7,46 @@ import ae2.api.networking.GridServices;
 import ae2.api.networking.IGridServiceProvider;
 import ae2.api.networking.IInWorldGridNodeHost;
 import ae2.api.networking.IManagedGridNode;
+import ae2.api.networking.crafting.ICraftingService;
 import ae2.api.networking.energy.IEnergyService;
 import ae2.api.networking.pathing.ChannelMode;
 import ae2.api.networking.pathing.ControllerState;
 import ae2.api.networking.pathing.IPathingService;
+import ae2.api.networking.storage.IStorageService;
 import ae2.api.networking.ticking.IGridTickable;
 import ae2.api.networking.ticking.TickRateModulation;
 import ae2.api.networking.ticking.TickingRequest;
+import ae2.api.stacks.AEItemKey;
 import ae2.me.helpers.IGridConnectedTile;
 import ae2.me.helpers.TileNodeListener;
+import ae2.me.service.CraftingService;
+import ae2.me.service.StorageService;
+import appeng.api.networking.GridFlags;
+import appeng.api.networking.IGridBlock;
+import appeng.api.storage.data.IAEItemStack;
 import appeng.api.util.AEPartLocation;
 import appeng.api.util.DimensionalCoord;
 import appeng.me.helpers.AENetworkProxy;
 import appeng.me.helpers.IGridProxyable;
+import appeng.util.item.AEItemStack;
+import github.formlessdragon.appcompat.bridge.enderioae.EnderIOGridBlockAccess;
+import github.formlessdragon.appcompat.bridge.enderioae.EnderIOLegacyGridNode;
 import github.formlessdragon.appcompat.bridge.gtceu.GtceuGridNodeAdapter;
 import github.formlessdragon.appcompat.bridge.gtceu.GtceuInWorldGridNodeHostAdapter;
 import github.formlessdragon.appcompat.bridge.ae.MMCEProxyNodeHost;
+import github.formlessdragon.appcompat.bridge.pneumaticcraft.PneumaticCraftRequesterAccess;
+import github.formlessdragon.appcompat.bridge.pneumaticcraft.PneumaticCraftRequesterNode;
 import github.formlessdragon.appcompat.mixins.packagedauto.MixinTileBase;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Bootstrap;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.items.ItemStackHandler;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -41,9 +56,11 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -75,6 +92,106 @@ class MMCESharedNodeTest {
     static void restoreServices() {
         registrations.clear();
         registrations.addAll(savedRegistrations);
+    }
+
+    @Test
+    void pneumaticRequesterReusesItsDirectConnectionAndTracksFilterChanges() throws Exception {
+        final int originalSize = registrations.size();
+        GridServices.register(IStorageService.class, StorageService.class);
+        GridServices.register(ICraftingService.class, CraftingService.class);
+        try {
+            final TestWorld world = TestWorld.create();
+            final CableHost cable = new CableHost();
+            world.place(cable, BlockPos.ORIGIN);
+            cable.getMainNode().create(world, cable.getPos());
+            final var node = cable.getMainNode().getNode();
+            final var filters = new ItemStackHandler(2);
+            filters.setStackInSlot(1, new ItemStack(Items.DIAMOND));
+            final var apple = AEItemStack.fromItemStack(new ItemStack(Items.APPLE));
+            final var requester = new PneumaticCraftRequesterNode(new PneumaticCraftRequesterAccess() {
+                @Override public List<IAEItemStack> appcompat$getProvidingItems() { return List.of(apple); }
+                @Override public ItemStackHandler appcompat$getFilters() { return filters; }
+                @Override public ItemStack appcompat$getVisualItemStack() { return ItemStack.EMPTY; }
+                @Override public void appcompat$markRequesterDirty() { }
+            });
+            assertTrue(requester.attach(world, cable.getPos(), node));
+            assertTrue(requester.isReady());
+            final var connection = node.getConnections().getFirst();
+            assertTrue(requester.attach(world, cable.getPos(), node));
+            assertEquals(List.of(connection), node.getConnections());
+            assertEquals(2, requester.getEmitableItems().size());
+            filters.setStackInSlot(1, ItemStack.EMPTY);
+            requester.refresh();
+            assertEquals(Set.of(AEItemKey.of(new ItemStack(Items.APPLE))), requester.getEmitableItems());
+            requester.disconnect();
+            requester.disconnect();
+            assertFalse(requester.isReady());
+            assertTrue(node.getConnections().isEmpty());
+            cable.getMainNode().destroy();
+        } finally {
+            registrations.subList(originalSize, registrations.size()).clear();
+        }
+    }
+
+    @Test
+    void enderIoConduitHonorsSidesAndRestoresTheSavedOwner() throws Exception {
+        final TestWorld world = TestWorld.create();
+        final var conduit = new ConduitHost();
+        final CableHost cable = new CableHost();
+        world.place(conduit, BlockPos.ORIGIN);
+        world.place(cable, BlockPos.ORIGIN.east());
+        conduit.create();
+        conduit.legacy.setPlayerID(42);
+        cable.getMainNode().create(world, cable.getPos());
+        assertEquals(1, conduit.legacy.getConnections().size());
+        assertEquals(EnumSet.of(AEPartLocation.EAST), conduit.legacy.getConnectedSides());
+        conduit.sides.clear();
+        conduit.legacy.updateState();
+        assertTrue(conduit.legacy.getConnections().isEmpty());
+        final var saved = new NBTTagCompound();
+        conduit.legacy.saveToNBT("node", saved);
+        conduit.legacy.destroy();
+        final var restored = new ConduitHost();
+        world.place(restored, BlockPos.ORIGIN);
+        restored.legacy.loadFromNBT("node", saved);
+        final var earlySave = new NBTTagCompound();
+        restored.legacy.saveToNBT("node", earlySave);
+        assertEquals(saved, earlySave, "Saving before first tick must keep the conduit node");
+        restored.create();
+        assertEquals(42, restored.legacy.newNode().getOwningPlayerId());
+        assertEquals(42, restored.legacy.getPlayerID());
+        assertEquals(1, restored.legacy.getConnections().size());
+        restored.legacy.destroy();
+        assertTrue(cable.getMainNode().getNode().getConnections().isEmpty());
+        cable.getMainNode().destroy();
+    }
+
+    private static final class ConduitHost extends TileEntity implements IInWorldGridNodeHost, EnderIOGridBlockAccess {
+        private final EnumSet<EnumFacing> sides = EnumSet.of(EnumFacing.EAST);
+        private final EnderIOLegacyGridNode legacy = new EnderIOLegacyGridNode(
+            (IGridBlock) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{IGridBlock.class},
+                (proxy, method, args) -> {
+                    assertEquals("getIdlePowerUsage", method.getName());
+                    return 0.25;
+                }), this);
+
+        private void create() throws Exception {
+            // Run the first-tick node creation without registering a server tick handler.
+            final var field = EnderIOLegacyGridNode.class.getDeclaredField("managedNode");
+            field.setAccessible(true);
+            ((IManagedGridNode) field.get(legacy)).create(world, pos);
+        }
+
+        @Override public void markDirty() { }
+        @Override public ae2.api.networking.IGridNode getGridNode(EnumFacing side) {
+            return sides.contains(side) ? legacy.newNode() : null;
+        }
+        @Override public ItemStack appcompat$visualItemStack() { return ItemStack.EMPTY; }
+        @Override public EnumSet<GridFlags> appcompat$legacyFlags() { return EnumSet.noneOf(GridFlags.class); }
+        @Override public EnumSet<EnumFacing> appcompat$connectableSides() { return sides.clone(); }
+        @Override public TestWorld appcompat$world() { return (TestWorld) world; }
+        @Override public BlockPos appcompat$pos() { return pos; }
+        @Override public void appcompat$gridChanged() { }
     }
 
     @Test
@@ -118,6 +235,7 @@ class MMCESharedNodeTest {
         assertSame(main.getGrid(), ((github.formlessdragon.appcompat.bridge.gtceu.GtceuGridAdapter)
             provider.getProxy().getGrid()).unwrap());
         main.setOwningPlayerId(42);
+        assertEquals(42, provider.getProxy().getNode().getPlayerID());
         final NBTTagCompound saved = new NBTTagCompound();
         main.saveToNBT(saved);
         provider.getProxy().writeToNBT(saved);
@@ -163,6 +281,52 @@ class MMCESharedNodeTest {
     }
 
     @Test
+    void nodesKeepTheirOwnTagWhenSavedBeforeTheFirstTick() throws Exception {
+        final TestWorld world = TestWorld.create();
+        final var proxy = new StandaloneProxyHost();
+        world.place(proxy, BlockPos.ORIGIN);
+        checkEarlySave("proxy", proxy.getProxy()::readFromNBT, proxy.getProxy()::writeToNBT);
+        final var device = new PackagedHost();
+        world.place(device, BlockPos.ORIGIN.east());
+        checkEarlySave("appcompat_packagedauto", device::appcompat$loadLegacyNode, device::appcompat$saveLegacyNode);
+        final var provider = new TestHost();
+        world.place(provider, BlockPos.ORIGIN.west());
+        final var read = MixinMEMachineComponent.class.getDeclaredMethod("appcompat$readNode",
+            NBTTagCompound.class, org.spongepowered.asm.mixin.injection.callback.CallbackInfo.class);
+        final var write = MixinMEMachineComponent.class.getDeclaredMethod("appcompat$writeNode",
+            NBTTagCompound.class, org.spongepowered.asm.mixin.injection.callback.CallbackInfo.class);
+        read.setAccessible(true);
+        write.setAccessible(true);
+        checkEarlySave("appcompat_proxy", tag -> read.invoke(provider, tag, null), tag -> write.invoke(provider, tag, null));
+    }
+
+    @FunctionalInterface
+    private interface NodeOperation {
+        void run(NBTTagCompound tag) throws Exception;
+    }
+
+    private static void checkEarlySave(final String key, final NodeOperation load, final NodeOperation save) throws Exception {
+        final var original = new NBTTagCompound();
+        final var node = new NBTTagCompound();
+        node.setInteger("p", 32);
+        node.setString("extra", "saved grid");
+        original.setTag(key, node);
+        original.setString("other", "old inventory");
+        load.run(original);
+        final var target = new NBTTagCompound();
+        target.setString("other", "new inventory");
+        save.run(target);
+        assertEquals(node, target.getCompoundTag(key), key);
+        assertEquals("new inventory", target.getString("other"));
+        target.getCompoundTag(key).setInteger("p", 123);
+        assertEquals(32, node.getInteger("p"));
+        load.run(new NBTTagCompound());
+        final var cleared = new NBTTagCompound();
+        save.run(cleared);
+        assertFalse(cleared.hasKey(key));
+    }
+
+    @Test
     void gtceuProxyStillOwnsOneEndpointInEitherPlacementOrder() throws Exception {
         for (final boolean deviceFirst : new boolean[]{true, false}) {
             final TestWorld world = TestWorld.create();
@@ -202,6 +366,7 @@ class MMCESharedNodeTest {
                 });
             final appeng.api.networking.IGridNode legacy = new appeng.core.api.ApiGrid().createGridNode(block);
             final IManagedGridNode node = device.appcompat$mainNode();
+            legacy.setPlayerID(37);
             final CableHost cable = new CableHost();
             world.place(device, BlockPos.ORIGIN);
             if (deviceFirst) {
@@ -213,6 +378,15 @@ class MMCESharedNodeTest {
                 node.create(world, device.getPos());
             }
             assertSame(legacy, device.appcompat$legacyNode());
+            assertEquals(37, node.getNode().getOwningPlayerId());
+            assertEquals(37, legacy.getPlayerID());
+            device.dirty = false;
+            node.setOwningPlayerId(38);
+            assertEquals(38, legacy.getPlayerID());
+            assertTrue(device.dirty);
+            final NBTTagCompound saved = new NBTTagCompound();
+            legacy.saveToNBT("Node", saved);
+            assertEquals(38, saved.getCompoundTag("Node").getCompoundTag("appcompat_packagedauto").getInteger("p"));
             assertSame(node.getNode(), GridHelper.getExposedNode(world, device.getPos(), EnumFacing.EAST));
             assertSame(node.getGrid(), cable.getMainNode().getGrid());
             assertEquals(2, node.getGrid().size());
@@ -300,6 +474,8 @@ class MMCESharedNodeTest {
     }
 
     private static final class PackagedHost extends MixinTileBase implements appeng.api.networking.IGridHost {
+        private boolean dirty;
+
         private PackagedHost() throws Exception {
             final Method init = MixinTileBase.class.getDeclaredMethod("appcompat$initNode",
                 org.spongepowered.asm.mixin.injection.callback.CallbackInfo.class);
@@ -308,6 +484,7 @@ class MMCESharedNodeTest {
         }
 
         @Override public void syncTile(final boolean rerender) { }
+        @Override public void markDirty() { this.dirty = true; }
         // These tests exercise topology, without installing a crafting service.
         @Override public void appcompat$requestCraftingUpdate() { }
         @Override public thelm.packagedauto.energy.EnergyStorage getEnergyStorage() { return null; }

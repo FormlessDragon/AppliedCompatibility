@@ -82,6 +82,9 @@ public abstract class MixinMEConduit {
         final appeng.api.networking.IGridNode legacyNode = ((MEConduit) (Object) this).getGridNode();
         if (legacyNode instanceof EnderIOLegacyGridNode enderIONode) {
             enderIONode.saveToNBT(appcompat$nodeNbtKey, nbtRoot);
+        } else if (this.appcompat$pendingNodeNbt != null) {
+            // EnderIO can save an unloaded bundle before it recreates its grid node.
+            nbtRoot.setTag(appcompat$nodeNbtKey, this.appcompat$pendingNodeNbt.getCompoundTag(appcompat$nodeNbtKey).copy());
         }
     }
 }

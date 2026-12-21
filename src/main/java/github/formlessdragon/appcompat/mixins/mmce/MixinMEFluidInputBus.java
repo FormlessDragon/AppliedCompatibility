@@ -21,6 +21,7 @@ import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
+import java.util.Arrays;
 import java.util.concurrent.locks.ReadWriteLock;
 
 @Mixin(value = MEFluidInputBus.class, remap = false)
@@ -159,6 +160,8 @@ public abstract class MixinMEFluidInputBus extends MEFluidBus implements IGridTi
     @Overwrite
     public void uploadSettings(final NBTTagCompound settings) {
         config.readFromNBT(settings, "config");
+        // Bulk NBT loads skip the per-slot callbacks used by getNeedUpdateSlots().
+        Arrays.fill(changedSlots, true);
         markForUpdate();
         if (needsUpdate()) {
             appcompat$alertManagedNode();

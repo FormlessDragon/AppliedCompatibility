@@ -46,6 +46,26 @@ The mirror marks its chunk dirty after a successful binding. The same card
 interface supports copying settings between matching MMCE buses. Clearing
 the card also removes the old MMCE data.
 
+## Mechanical bus filters and storage
+
+Opening a fluid or gas input bus copies the nine saved keys into its display
+without running any edit callbacks. An edit on the server writes only the
+selected slot. This keeps empty positions, repeated fluids, tagged variants
+and changes made by another viewer. Copying settings with a card schedules
+the affected slots for refill. Pasting item filters also keeps the existing
+inventory attached to open windows.
+
+Capacity cards take effect on the machine even when the GUI is closed.
+If removing a card leaves a tank over capacity, it refuses additional input
+until the surplus has been consumed or returned to the grid. A full grid can
+delay the return. Tank contents and filters are saved independently.
+
+MMCE item buses can hold more than the signed byte used by vanilla window
+packets. These slots use an AE2S wrapped item for network counts above 127.
+The inventory and player interactions use the original item. Taking items
+from an output bus respects ordinary stack limits, while quick move can fill
+several player slots.
+
 ## Loading existing buses and inventories
 
 MMCE 2.3.3 reads a fluid bus's tanks before its input filters. Its compiled
@@ -98,6 +118,14 @@ long amounts, fluid tags, invalid requests, NBT replacement, callback
 compatibility, packet snapshots, decoder reuse and invalid packet sizes.
 Callback tests run in Cleanroom's server thread group so the effective side
 check is exercised.
+
+`MEBusContainerTest` uses MMCE tiles and AE2S containers to check reopen,
+save and reload, concurrent views, card transfers, large stacks in both
+vanilla window packet types, and upgrades. It uses an in-memory world.
+For a manual check, mark hot IC2 coolant in the first slot and steam in the
+second. Repeat the coolant in the last slot and leave the others empty.
+Close and reopen the bus, then reload the chunk. Verify all three positions
+and check that consuming steam causes only the missing steam to be refilled.
 
 Runtime acceptance should cover a client and dedicated server, including
 actual fluid container clicks, opening/closing GUIs, an addon provider with

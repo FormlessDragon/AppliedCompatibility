@@ -36,6 +36,7 @@ public final class AppCompatMixinDecisions {
     public static final boolean jeiLoaded = isModLoaded("jei");
     public static final boolean crTLoaded = isModLoaded("crafttweaker");
     public static final boolean recipehandlerLoaded = isModLoaded("recipehandler");
+    public static final boolean sonarCoreLoaded = isModLoaded("sonarcore");
 
     private static final String CEU_CONDUIT_SWAPPER = "crazypants.enderio.conduits.item.conduitswapper.ItemConduitSwapper";
     private static final String CEU_WIRELESS_HELPER = "crazypants.enderio.conduits.item.conduitswapper.ConduitSwapperWirelessHelper";
@@ -82,6 +83,7 @@ public final class AppCompatMixinDecisions {
             case "congregamystica" -> enableCongregaMystica && congregaMysticaLoaded;
             case "crt" -> enableCrT && crTLoaded;
             case "recipehandler" -> recipehandlerLoaded;
+            case "sonarcore" -> sonarCoreLoaded;
             case "moremekasuitmodules" -> moreMekaSuitModulesLoaded;
             default -> true;
         };

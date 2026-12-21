@@ -4,12 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import github.formlessdragon.appcompat.AppCompatConfig;
 import github.formlessdragon.appcompat.bridge.ae.LegacyAeItemMappings;
-import github.formlessdragon.appcompat.common.item.AppCompatItems;
-import github.formlessdragon.appcompat.common.item.ItemLegacyAeError;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.JsonToNBT;
-import net.minecraft.nbt.NBTException;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.JsonUtils;
 import net.minecraftforge.common.crafting.CraftingHelper;
 import net.minecraftforge.common.crafting.JsonContext;
@@ -25,7 +20,7 @@ public abstract class MixinCraftingHelper {
     @Inject(method = "getItemStackBasic", at = @At("HEAD"), cancellable = true)
     private static void appcompat$remapLegacyAeBasicStack(final JsonObject json, final JsonContext context,
                                                          final CallbackInfoReturnable<ItemStack> cir) {
-        if (!AppCompatConfig.enableLegacyAeItemIdRemapping) {
+        if (!AppCompatConfig.enableLegacyAeItemIdRemapping || !LegacyAeItemMappings.isInitialized()) {
             return;
         }
         final ItemStack stack = appcompat$mappedStack(json, context, 1);
@@ -37,7 +32,7 @@ public abstract class MixinCraftingHelper {
     @Inject(method = "getItemStack", at = @At("HEAD"), cancellable = true)
     private static void appcompat$remapLegacyAeStack(final JsonObject json, final JsonContext context,
                                                     final CallbackInfoReturnable<ItemStack> cir) {
-        if (!AppCompatConfig.enableLegacyAeItemIdRemapping) {
+        if (!AppCompatConfig.enableLegacyAeItemIdRemapping || !LegacyAeItemMappings.isInitialized()) {
             return;
         }
         final ItemStack stack = appcompat$mappedStack(json, context, JsonUtils.getInt(json, "count", 1));
@@ -69,19 +64,6 @@ public abstract class MixinCraftingHelper {
         } else {
             nbt = JsonUtils.getString(element, "nbt");
         }
-        if (stack.getItem() == AppCompatItems.ERROR_ITEM) {
-            NBTTagCompound tag = stack.getTagCompound();
-            if (tag == null) {
-                tag = new NBTTagCompound();
-            }
-            tag.setString(ItemLegacyAeError.NBT_OLD_ITEM_NBT, nbt);
-            stack.setTagCompound(tag);
-            return;
-        }
-        try {
-            stack.setTagCompound(JsonToNBT.getTagFromJson(nbt));
-        } catch (final NBTException e) {
-            throw new RuntimeException("Encountered an exception parsing ItemStack NBT string " + nbt, e);
-        }
+        LegacyAeItemMappings.applyNbt(stack, nbt);
     }
 }

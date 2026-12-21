@@ -14,6 +14,7 @@ public class GuiMEItemOutputBusStackSize extends GuiMEBusBase<ContainerMEItemOut
 
     private final ContainerMEItemOutputBusStackSize container;
     private GuiTextField stackSizeBox;
+    private int displayedStackSize;
 
     public GuiMEItemOutputBusStackSize(final MEItemOutputBus te, final EntityPlayer player) {
         super(new ContainerMEItemOutputBusStackSize(player.inventory, te), player.inventory,
@@ -38,11 +39,12 @@ public class GuiMEItemOutputBusStackSize extends GuiMEBusBase<ContainerMEItemOut
 
         this.stackSizeBox = new GuiTextField(8, this.fontRenderer, guiLeft + 62, guiTop + 57, 75, this.fontRenderer.FONT_HEIGHT);
         this.stackSizeBox.setEnableBackgroundDrawing(false);
-        this.stackSizeBox.setMaxStringLength(32);
+        this.stackSizeBox.setMaxStringLength(10);
         this.stackSizeBox.setTextColor(0xFFFFFF);
         this.stackSizeBox.setFocused(true);
         this.stackSizeBox.setVisible(true);
-        this.stackSizeBox.setText(Integer.toString(this.container.getStackSize()));
+        this.displayedStackSize = this.container.getStackSize();
+        this.stackSizeBox.setText(Integer.toString(this.displayedStackSize));
     }
 
     @Override
@@ -61,7 +63,7 @@ public class GuiMEItemOutputBusStackSize extends GuiMEBusBase<ContainerMEItemOut
     }
 
     private void addQty(final int delta) {
-        long current = parseValue();
+        long current = Math.min(parseValue(), Integer.MAX_VALUE);
         current = Math.clamp(current + delta, 1, Integer.MAX_VALUE);
         this.stackSizeBox.setText(Long.toString(current));
         this.container.setStackSize((int) current);
@@ -90,8 +92,11 @@ public class GuiMEItemOutputBusStackSize extends GuiMEBusBase<ContainerMEItemOut
             || keyCode == Keyboard.KEY_DELETE
             || keyCode == Keyboard.KEY_LEFT
             || keyCode == Keyboard.KEY_RIGHT;
+        final String before = this.stackSizeBox.getText();
         if (allowed && this.stackSizeBox.textboxKeyTyped(typedChar, keyCode)) {
-            commitFromBox();
+            if (!before.equals(this.stackSizeBox.getText())) {
+                commitFromBox();
+            }
             return;
         }
         super.keyTyped(typedChar, keyCode);
@@ -100,7 +105,11 @@ public class GuiMEItemOutputBusStackSize extends GuiMEBusBase<ContainerMEItemOut
     private void commitFromBox() {
         final long value = parseValue();
         if (value >= 1) {
-            this.container.setStackSize((int) Math.min(Integer.MAX_VALUE, value));
+            final int size = (int) Math.min(Integer.MAX_VALUE, value);
+            if (value > Integer.MAX_VALUE) {
+                this.stackSizeBox.setText(Integer.toString(size));
+            }
+            this.container.setStackSize(size);
         }
     }
 
@@ -114,6 +123,13 @@ public class GuiMEItemOutputBusStackSize extends GuiMEBusBase<ContainerMEItemOut
     public void drawBG(final int offsetX, final int offsetY, final int mouseX, final int mouseY, final float partialTicks) {
         super.drawBG(offsetX, offsetY, mouseX, mouseY, partialTicks);
         if (this.stackSizeBox != null) {
+            // The first server sync can arrive after initGui. Also reflect other viewers' edits.
+            if (this.displayedStackSize != this.container.getStackSize()) {
+                this.displayedStackSize = this.container.getStackSize();
+                if (parseValue() != this.displayedStackSize) {
+                    this.stackSizeBox.setText(Integer.toString(this.displayedStackSize));
+                }
+            }
             this.stackSizeBox.drawTextBox();
         }
     }
@@ -122,9 +138,5 @@ public class GuiMEItemOutputBusStackSize extends GuiMEBusBase<ContainerMEItemOut
     public void onGuiClosed() {
         super.onGuiClosed();
         Keyboard.enableRepeatEvents(false);
-        final long value = parseValue();
-        if (value >= 1) {
-            this.container.setStackSize((int) Math.min(Integer.MAX_VALUE, value));
-        }
     }
 }

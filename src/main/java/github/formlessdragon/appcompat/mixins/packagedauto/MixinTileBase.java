@@ -9,6 +9,7 @@ import ae2.api.networking.IInWorldGridNodeHost;
 import ae2.api.networking.IManagedGridNode;
 import ae2.api.networking.crafting.ICraftingProvider;
 import ae2.api.util.AECableType;
+import github.formlessdragon.appcompat.bridge.ae.ManagedNodeData;
 import github.formlessdragon.appcompat.bridge.packagedauto.PackagedAutoNodeListener;
 import github.formlessdragon.appcompat.bridge.packagedauto.PackagedAutoNodeOwner;
 import github.formlessdragon.appcompat.bridge.packagedauto.PackagedPatternContainer;
@@ -34,6 +35,8 @@ public abstract class MixinTileBase extends TileEntity implements PackagedAutoNo
     @Unique
     private IManagedGridNode appcompat$mainNode;
     @Unique
+    private final ManagedNodeData appcompat$nodeData = new ManagedNodeData("appcompat_packagedauto");
+    @Unique
     private appeng.api.networking.IGridNode appcompat$legacyNode;
 
     @Shadow
@@ -58,7 +61,7 @@ public abstract class MixinTileBase extends TileEntity implements PackagedAutoNo
                                        .setInWorldNode(true)
                                        .setIdlePowerUsage(1.0D)
                                        .setFlags(GridFlags.REQUIRE_CHANNEL)
-                                       .setTagName("appcompat_packagedauto");
+                                       .setTagName(this.appcompat$nodeData.tagName());
         if (this instanceof ICraftingProvider craftingProvider) {
             appcompat$mainNode.addService(ICraftingProvider.class, craftingProvider);
         }
@@ -81,12 +84,12 @@ public abstract class MixinTileBase extends TileEntity implements PackagedAutoNo
 
     @Override
     public void appcompat$loadLegacyNode(final NBTTagCompound data) {
-        appcompat$mainNode().loadFromNBT(data);
+        this.appcompat$nodeData.load(appcompat$mainNode(), data);
     }
 
     @Override
     public void appcompat$saveLegacyNode(final NBTTagCompound data) {
-        appcompat$mainNode().saveToNBT(data);
+        this.appcompat$nodeData.save(appcompat$mainNode(), data);
     }
 
     @Override
@@ -95,7 +98,7 @@ public abstract class MixinTileBase extends TileEntity implements PackagedAutoNo
             final IManagedGridNode node = appcompat$mainNode();
             GridHelper.onFirstTick((TileBase) (Object) this, tile -> {
                 if (!node.isReady()) {
-                    node.create(tile.getWorld(), tile.getPos());
+                    this.appcompat$nodeData.create(node, tile.getWorld(), tile.getPos());
                 }
             });
         }
@@ -168,14 +171,14 @@ public abstract class MixinTileBase extends TileEntity implements PackagedAutoNo
     @Inject(method = "readFromNBT", at = @At("TAIL"), remap = true, require = 1)
     private void appcompat$readNode(final NBTTagCompound nbt, final CallbackInfo ci) {
         if (nbt.hasKey("Node")) {
-            appcompat$mainNode().loadFromNBT(nbt.getCompoundTag("Node"));
+            appcompat$loadLegacyNode(nbt.getCompoundTag("Node"));
         }
     }
 
     @Inject(method = "writeToNBT", at = @At("TAIL"), remap = true, require = 1)
     private void appcompat$writeNode(final NBTTagCompound nbt, final CallbackInfoReturnable<NBTTagCompound> cir) {
         final NBTTagCompound nodeTag = new NBTTagCompound();
-        appcompat$mainNode().saveToNBT(nodeTag);
+        appcompat$saveLegacyNode(nodeTag);
         nbt.setTag("Node", nodeTag);
     }
 

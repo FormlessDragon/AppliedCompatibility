@@ -2,87 +2,48 @@ package github.formlessdragon.appcompat.common.container.mmce;
 
 import ae2.api.inventories.InternalInventory;
 import ae2.api.upgrades.IUpgradeInventory;
-import ae2.api.upgrades.UpgradeInventories;
+import ae2.api.upgrades.Upgrades;
 import github.formlessdragon.appcompat.bridge.mmce.AppCompatMMCEHooks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import org.jetbrains.annotations.NotNull;
 
+/** A live AE2S view of the MMCE cards, shared by every open container. */
 public class MirroredMachineUpgradeInventory implements IUpgradeInventory {
 
     private final InternalInventory backing;
-    private final IUpgradeInventory standard;
-    private boolean syncing;
+    private final Item machine;
+    private final int slots;
 
     public MirroredMachineUpgradeInventory(final Item machineItem, final int slots, final InternalInventory backing) {
         AppCompatMMCEHooks.init();
         this.backing = backing;
-        this.standard = UpgradeInventories.forMachine(machineItem, slots, this::pushToBacking);
-        this.pullFromBacking();
-    }
-
-    public void pullFromBacking() {
-        if (this.syncing) {
-            return;
-        }
-        this.syncing = true;
-        try {
-            final int size = Math.min(this.standard.size(), this.backing.size());
-            for (int i = 0; i < size; i++) {
-                final ItemStack source = this.backing.getStackInSlot(i);
-                final ItemStack current = this.standard.getStackInSlot(i);
-                if (!ItemStack.areItemStacksEqual(current, source)) {
-                    this.standard.setItemDirect(i, source.copy());
-                }
-            }
-            for (int i = size; i < this.standard.size(); i++) {
-                if (!this.standard.getStackInSlot(i).isEmpty()) {
-                    this.standard.setItemDirect(i, ItemStack.EMPTY);
-                }
-            }
-        } finally {
-            this.syncing = false;
-        }
-    }
-
-    public void pushToBacking() {
-        if (this.syncing) {
-            return;
-        }
-        this.syncing = true;
-        try {
-            final int size = Math.min(this.standard.size(), this.backing.size());
-            for (int i = 0; i < size; i++) {
-                final ItemStack source = this.standard.getStackInSlot(i);
-                final ItemStack current = this.backing.getStackInSlot(i);
-                if (!ItemStack.areItemStacksEqual(current, source)) {
-                    this.backing.setItemDirect(i, source.copy());
-                }
-            }
-            for (int i = size; i < this.backing.size(); i++) {
-                if (!this.backing.getStackInSlot(i).isEmpty()) {
-                    this.backing.setItemDirect(i, ItemStack.EMPTY);
-                }
-            }
-        } finally {
-            this.syncing = false;
-        }
+        this.machine = machineItem;
+        this.slots = Math.min(slots, backing.size());
     }
 
     @Override
     public Item getUpgradableItem() {
-        return this.standard.getUpgradableItem();
+        return this.machine;
     }
 
     @Override
     public int getInstalledUpgrades(final Item upgradeCard) {
-        return this.standard.getInstalledUpgrades(upgradeCard);
+        final int max = getMaxInstalled(upgradeCard);
+        int installed = 0;
+        for (int i = 0; i < size() && installed < max; i++) {
+            final ItemStack stack = getStackInSlot(i);
+            if (!stack.isEmpty() && stack.getItem() == upgradeCard) {
+                installed++;
+            }
+        }
+        return installed;
     }
 
     @Override
     public int getMaxInstalled(final Item upgradeCard) {
-        return this.standard.getMaxInstalled(upgradeCard);
+        return Upgrades.getMaxInstallable(upgradeCard, this.machine);
     }
 
     @Override
@@ -97,55 +58,36 @@ public class MirroredMachineUpgradeInventory implements IUpgradeInventory {
 
     @Override
     public int size() {
-        return this.standard.size();
-    }
-
-    @Override
-    public boolean isEmpty() {
-        return this.standard.isEmpty();
+        return this.slots;
     }
 
     @Override
     public @NotNull ItemStack getStackInSlot(final int slot) {
-        return this.standard.getStackInSlot(slot);
+        return this.backing.getStackInSlot(slot);
     }
 
     @Override
     public void setItemDirect(final int slot, @NotNull final ItemStack stack) {
-        this.standard.setItemDirect(slot, stack);
-        this.pushToBacking();
+        this.backing.setItemDirect(slot, stack);
     }
 
     @Override
     public int getSlotLimit(final int slot) {
-        return this.standard.getSlotLimit(slot);
+        return 1;
     }
 
     @Override
     public boolean isItemValid(final int slot, final ItemStack stack) {
-        return this.standard.isItemValid(slot, stack);
+        return !stack.isEmpty() && this.backing.isItemValid(slot, stack)
+            && getInstalledUpgrades(stack.getItem()) < getMaxInstalled(stack.getItem());
     }
 
-    @Override
-    public @NotNull ItemStack insertItem(final int slot, @NotNull final ItemStack stack, final boolean simulate) {
-        final ItemStack result = this.standard.insertItem(slot, stack, simulate);
-        if (!simulate) {
-            this.pushToBacking();
-        }
-        return result;
+    // Older addon containers can still call these. The live view never needs a row copy.
+    @Deprecated
+    public void pullFromBacking() {
     }
 
-    @Override
-    public @NotNull ItemStack extractItem(final int slot, final int amount, final boolean simulate) {
-        final ItemStack result = this.standard.extractItem(slot, amount, simulate);
-        if (!simulate) {
-            this.pushToBacking();
-        }
-        return result;
-    }
-
-    @Override
-    public InternalInventory getSlotInv(final int slot) {
-        return this.standard.getSlotInv(slot);
+    @Deprecated
+    public void pushToBacking() {
     }
 }

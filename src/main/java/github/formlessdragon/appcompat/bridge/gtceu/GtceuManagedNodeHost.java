@@ -5,6 +5,7 @@ import ae2.api.networking.IGridNode;
 import ae2.api.networking.IGridNodeListener;
 import ae2.api.networking.IManagedGridNode;
 import appeng.me.helpers.IGridProxyable;
+import github.formlessdragon.appcompat.bridge.ae.ManagedNodeData;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
@@ -15,12 +16,14 @@ public final class GtceuManagedNodeHost {
     private static final IGridNodeListener<GtceuManagedNodeHost> NODE_LISTENER = new NodeListener();
 
     private final IGridProxyable host;
+    private final ManagedNodeData data;
     private IManagedGridNode node;
     private boolean externalNode;
     private boolean destroyed;
 
     public GtceuManagedNodeHost(final IGridProxyable host, final String tagName) {
         this.host = host;
+        this.data = new ManagedNodeData(tagName);
         this.node = GridHelper.createManagedNode(this, NODE_LISTENER).setTagName(tagName).setInWorldNode(true);
     }
 
@@ -54,7 +57,7 @@ public final class GtceuManagedNodeHost {
         if (world == null || pos == null) {
             throw new IllegalStateException("GTCEu ME host has no world or position");
         }
-        this.node.create(world, pos);
+        this.data.create(this.node, world, pos);
     }
 
     public void destroy() {
@@ -66,13 +69,13 @@ public final class GtceuManagedNodeHost {
 
     public void load(final NBTTagCompound data) {
         if (!this.externalNode) {
-            this.node.loadFromNBT(data);
+            this.data.load(this.node, data);
         }
     }
 
     public void save(final NBTTagCompound data) {
         if (!this.externalNode) {
-            this.node.saveToNBT(data);
+            this.data.save(this.node, data);
         }
     }
 

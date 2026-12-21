@@ -3,7 +3,6 @@ package github.formlessdragon.appcompat.common.container.mmce;
 import ae2.container.AEBaseContainer;
 import ae2.container.guisync.GuiSync;
 import github.kasuminova.mmce.common.tile.MEItemOutputBus;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 
 public class ContainerMEItemOutputBusStackSize extends AEBaseContainer {
@@ -45,13 +44,5 @@ public class ContainerMEItemOutputBusStackSize extends AEBaseContainer {
             this.stackSize = this.outputBus.getConfiguredStackSize();
         }
         super.broadcastChanges();
-    }
-
-    @Override
-    public void onContainerClosed(final EntityPlayer playerIn) {
-        super.onContainerClosed(playerIn);
-        if (!playerIn.world.isRemote) {
-            this.outputBus.setConfiguredStackSize(this.stackSize);
-        }
     }
 }

@@ -11,6 +11,7 @@ public final class PackagedAutoLegacyGridNode implements IGridNode {
     private final IGridBlock gridBlock;
     private final PackagedAutoNodeAccess access;
     private final PackagedAutoLegacyGrid grid;
+    private int playerId = -1;
 
     public PackagedAutoLegacyGridNode(final IGridBlock gridBlock, final PackagedAutoNodeAccess access) {
         this.gridBlock = gridBlock;
@@ -39,6 +40,14 @@ public final class PackagedAutoLegacyGridNode implements IGridNode {
 
     @Override
     public void setPlayerID(final int playerId) {
+        this.playerId = playerId;
+        this.access.appcompat$mainNode().setOwningPlayerId(playerId);
+    }
+
+    @Override
+    public int getPlayerID() {
+        final var node = this.access.appcompat$mainNode().getNode();
+        return node == null ? this.playerId : node.getOwningPlayerId();
     }
 
     @Override

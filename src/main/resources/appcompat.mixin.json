@@ -24,6 +24,7 @@
     "gtceu.MixinMods",
     "mc.MixinCraftingHelper",
     "mc.MixinGameRegistry",
+    "mmce.MixinAEFluidInventoryUpgradeable",
     "mmce.MixinBlockMEPatternMirrorImage",
     "mmce.MixinCommonProxy",
     "mmce.MixinItemBlockMEMachineComponent",
@@ -51,7 +52,8 @@
     "packagedauto.MixinTileUnpackager",
     "packagingprovider.MixinTilePackagingProvider",
     "pneumaticcraft.MixinSemiBlockRequester",
-    "recipehandler.MixinProxy"
+    "recipehandler.MixinProxy",
+    "sonarcore.MixinAE2Helper"
   ],
   "client": [
     "moremekasuitmodules.MixinAEGuiHandlerClient",

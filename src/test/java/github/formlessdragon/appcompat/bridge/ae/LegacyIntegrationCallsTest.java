@@ -3,29 +3,37 @@ package github.formlessdragon.appcompat.bridge.ae;
 import appeng.api.config.Actionable;
 import appeng.api.networking.energy.IEnergySource;
 import appeng.api.parts.IPart;
+import appeng.api.storage.data.IAEStack;
 import appeng.api.util.AEColor;
 import appeng.api.util.AEPartLocation;
 import appeng.container.AEBaseContainer;
 import appeng.core.features.DamagedItemDefinition;
 import appeng.core.features.registries.RegistryContainer;
 import co.neeve.nae2.common.registration.definitions.Parts;
+import github.formlessdragon.appcompat.AE2TestBootstrap;
+import github.formlessdragon.appcompat.mixins.sonarcore.MixinAE2Helper;
 import me.desht.pneumaticcraft.common.semiblock.SemiBlockRequester;
-import net.minecraft.init.Bootstrap;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import sonar.core.api.fluids.StoredFluidStack;
+import sonar.core.api.inventories.StoredItemStack;
 import sonar.core.api.utils.ActionType;
 import sonar.core.handlers.energy.tiles.TileHandlerAppliedEnergistics;
+import sonar.core.integration.AE2Helper;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class LegacyIntegrationCallsTest {
     @BeforeAll
-    static void initializeMinecraft() {
-        Bootstrap.register();
+    static void initializeMinecraft() throws ReflectiveOperationException {
+        AE2TestBootstrap.initialize();
     }
 
     @Test
@@ -42,6 +50,27 @@ class LegacyIntegrationCallsTest {
         assertFalse(handler.canAddEnergy(tile, EnumFacing.UP));
         assertTrue(handler.canRemoveEnergy(tile, EnumFacing.UP));
         assertEquals(11, handler.removeEnergy(11, tile, EnumFacing.UP, ActionType.SIMULATE));
+    }
+
+    @Test
+    void sonarCorePreservesLargeItemAndFluidAmountsAcrossBothLegacyChannels() throws ReflectiveOperationException {
+        final long amount = (1L << 33) + 77;
+        final var item = new StoredItemStack(new ItemStack(Items.DYE, 1, 4), amount);
+        final var fluid = new StoredFluidStack(new FluidStack(FluidRegistry.WATER, 1), amount, amount);
+        final var itemResult = AE2Helper.convertAEItemStack(AE2Helper.convertStoredItemStack(item));
+        final var aeFluid = AE2Helper.convertStoredFluidStack(fluid);
+        assertEquals(amount, aeFluid.getStackSize());
+        final var fluidResult = AE2Helper.convertAEFluidStack(aeFluid);
+        // Plain JVM tests do not weave the RETURN hook into Sonar Core.
+        final var fix = MixinAE2Helper.class.getDeclaredMethod(
+            "appcompat$preserveFluidAmount", IAEStack.class, CallbackInfoReturnable.class);
+        fix.setAccessible(true);
+        fix.invoke(null, aeFluid, new CallbackInfoReturnable<>("convertAEFluidStack", false, fluidResult));
+        assertEquals(amount, itemResult.stored);
+        assertEquals(amount, fluidResult.stored);
+        assertEquals(amount, fluidResult.capacity);
+        assertTrue(ItemStack.areItemsEqual(item.item, itemResult.item));
+        assertTrue(fluid.fluid.isFluidEqual(fluidResult.fluid));
     }
 
     @Test

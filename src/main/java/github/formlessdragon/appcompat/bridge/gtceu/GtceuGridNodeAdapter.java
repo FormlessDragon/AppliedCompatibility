@@ -18,6 +18,11 @@ public final class GtceuGridNodeAdapter implements IGridNode {
     }
 
     @Override
+    public int getPlayerID() {
+        return this.node.getOwningPlayerId();
+    }
+
+    @Override
     public void loadFromNBT(final String name, final NBTTagCompound data) {
         throw new UnsupportedOperationException("GTCEu grid node adapter does not own node NBT loading");
     }

@@ -1,7 +1,7 @@
 # Network node compatibility audit
 
-The audit covers all `GridHelper.createManagedNode` sites and legacy node
-factories in AppliedCompatibility against the AE2S v1.1.0 dependency.
+The audit covers the `GridHelper.createManagedNode` sites and legacy node
+factories in AppliedCompatibility. The current topology tests use AE2S v1.1.5.
 
 | Integration | Node ownership and discovery | Finding |
 | --- | --- | --- |
@@ -25,6 +25,14 @@ again. Both optional MMCE addon node hooks also rebind the legacy proxy.
 
 The earlier scheduled-neighbor-rescan workaround has been removed.
 
+## Saving before the first tick
+
+AE2S defers restoring a managed node until it is created. Saving an uncreated
+node can therefore omit its data. MMCE, standalone GTCEu proxies, PackagedAuto
+and EnderIO now retain a copy of the loaded node tag until creation. An early
+save copies only that tag, leaving the rest of the tile's current state intact.
+Addon-supplied MMCE nodes retain their own tag names and lifecycle.
+
 ## Verification
 
 `MMCESharedNodeTest` uses actual AE2S managed nodes, grids, grid discovery and
@@ -32,8 +40,9 @@ connections in an in-memory world. Minimal power/pathing services isolate
 topology from the full server tick loop. It covers both placement orders for
 MMCE, standalone GTCEu proxies and PackagedAuto, checks node/grid identity and
 endpoint counts, and covers legacy lifecycle calls, canonical NBT ownership and
-both MMCE addon sharing hooks. EnderIO and PneumaticCraft findings are based on
-source inspection rather than in-game integration tests.
+both MMCE addon sharing hooks. It also checks EnderIO side changes and owner
+restoration, PackagedAuto ownership, early saves, and requester attachment,
+filter refresh and repeated disconnection for PneumaticCraft.
 
 Client rendering, transformed mixin behavior in a running modpack and dedicated
 server acceptance still require game-level verification.
@@ -55,7 +64,7 @@ All these hooks now require at least one successful injection instead of
 silently accepting a missing target.
 
 `./gradlew verifyProductionMixins` (also included in `check`) reads the remapped
-release jar, its configured refmap and the original SRG dependency jars. Eight
+release jar, its configured refmap and the original SRG dependency jars. The
 checks ensure the required handlers resolve to methods that actually exist in
 those dependencies and have `require = 1`. These checks complement the topology
 tests; they do not substitute for applying Mixins in a running client/server.

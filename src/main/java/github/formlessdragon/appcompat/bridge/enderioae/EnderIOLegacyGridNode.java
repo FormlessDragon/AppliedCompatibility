@@ -12,6 +12,7 @@ import appeng.api.networking.IGridNode;
 import appeng.api.networking.IGridVisitor;
 import appeng.api.util.AEPartLocation;
 import appeng.api.util.IReadOnlyCollection;
+import github.formlessdragon.appcompat.bridge.ae.ManagedNodeData;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -28,6 +29,7 @@ public final class EnderIOLegacyGridNode implements IGridNode {
     private final EnderIOGridBlockAccess access;
     private final EnderIOLegacyGrid grid;
     private final IManagedGridNode managedNode;
+    private final ManagedNodeData nodeData = new ManagedNodeData("appcompat_enderio_me_conduit");
     private final EnumSet<GridFlags> initialFlags;
     private int playerId = -1;
     private boolean createScheduled;
@@ -40,7 +42,7 @@ public final class EnderIOLegacyGridNode implements IGridNode {
         this.grid = new EnderIOLegacyGrid(this);
         this.initialFlags = EnumSet.copyOf(access.appcompat$legacyFlags());
         this.managedNode = GridHelper.createManagedNode(this, EnderIONodeListener.INSTANCE)
-                                     .setTagName("appcompat_enderio_me_conduit")
+                                     .setTagName(this.nodeData.tagName())
                                      .setInWorldNode(true)
                                      .setIdlePowerUsage(gridBlock.getIdlePowerUsage())
                                      .setVisualRepresentation(access.appcompat$visualItemStack());
@@ -115,20 +117,21 @@ public final class EnderIOLegacyGridNode implements IGridNode {
 
     @Override
     public int getPlayerID() {
-        return this.playerId;
+        final ae2.api.networking.IGridNode node = this.managedNode.getNode();
+        return node == null ? this.playerId : node.getOwningPlayerId();
     }
 
     @Override
     public void loadFromNBT(final String name, final NBTTagCompound data) {
         if (data.hasKey(name)) {
-            this.managedNode.loadFromNBT(data.getCompoundTag(name));
+            this.nodeData.load(this.managedNode, data.getCompoundTag(name));
         }
     }
 
     @Override
     public void saveToNBT(final String name, final NBTTagCompound data) {
         final NBTTagCompound nodeTag = new NBTTagCompound();
-        this.managedNode.saveToNBT(nodeTag);
+        this.nodeData.save(this.managedNode, nodeTag);
         data.setTag(name, nodeTag);
     }
 
@@ -164,7 +167,7 @@ public final class EnderIOLegacyGridNode implements IGridNode {
         this.createScheduled = true;
         GridHelper.onFirstTick(tile, ignored -> {
             if (!this.destroyed && !this.managedNode.isReady()) {
-                this.managedNode.create(world, this.access.appcompat$pos());
+                this.nodeData.create(this.managedNode, world, this.access.appcompat$pos());
             }
             this.createScheduled = false;
             refreshConnections();

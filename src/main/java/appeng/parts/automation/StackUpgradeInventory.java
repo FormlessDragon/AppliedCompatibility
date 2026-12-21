@@ -6,6 +6,6 @@ import net.minecraft.item.ItemStack;
 public class StackUpgradeInventory extends UpgradeInventory {
 
     public StackUpgradeInventory(final ItemStack is, final IAEAppEngInventory parent, final int s) {
-        super(s);
+        super(parent, s);
     }
 }

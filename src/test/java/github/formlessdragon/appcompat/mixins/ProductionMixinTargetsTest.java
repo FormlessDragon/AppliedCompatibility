@@ -34,11 +34,20 @@ class ProductionMixinTargetsTest {
 
     static Stream<Hook> hooks() {
         final String machine = "github/kasuminova/mmce/common/tile/base/MEMachineComponent";
+        final String tank = "github/kasuminova/mmce/common/util/AEFluidInventoryUpgradeable";
         final String provider = "github/kasuminova/mmce/common/tile/MEPatternProvider";
         final String card = "ae2/items/tools/MemoryCardItem";
         final String mirror = "github/kasuminova/mmce/common/block/appeng/BlockMEPatternMirrorImage";
         final String packaged = "thelm/packagedauto/";
         return Stream.of(
+            new Hook("sonarcore/MixinAE2Helper", "appcompat$preserveFluidAmount", "sonar/core/integration/AE2Helper",
+                "convertAEFluidStack", "(Lappeng/api/storage/data/IAEStack;)Lsonar/core/api/fluids/StoredFluidStack;"),
+            new Hook("mmce/MixinMEItemInputBus", "appcompat$applyItemFilters", "github/kasuminova/mmce/common/tile/MEItemInputBus",
+                "uploadSettings", "(Lnet/minecraft/nbt/NBTTagCompound;)V"),
+            new Hook("mmce/MixinAEFluidInventoryUpgradeable", "appcompat$checkAvailableSpace", tank, "fill",
+                "(ILnet/minecraftforge/fluids/FluidStack;Z)I"),
+            new Hook("mmce/MixinAEFluidInventoryUpgradeable", "appcompat$drainWithTags", tank, "drain",
+                "(IIZ)Lnet/minecraftforge/fluids/FluidStack;"),
             new Hook("mmce/MixinMEMachineComponent", "appcompat$createNode", machine, "func_145829_t", "()V"),
             new Hook("mmce/MixinMEMachineComponent", "appcompat$destroyOnInvalidate", machine, "func_145843_s", "()V"),
             new Hook("mmce/MixinMEMachineComponent", "appcompat$destroyOnUnload", machine, "onChunkUnload", "()V"),

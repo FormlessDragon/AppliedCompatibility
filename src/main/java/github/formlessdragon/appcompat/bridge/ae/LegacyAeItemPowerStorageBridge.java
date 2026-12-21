@@ -17,11 +17,12 @@ public final class LegacyAeItemPowerStorageBridge implements IChargeableItemAdap
     public boolean handles(final ItemStack stack) {
         return isChargeable(stack);
     }
+
     private static boolean isChargeable(final ItemStack stack) {
         if (stack == null || stack.isEmpty() || !(stack.getItem() instanceof IAEItemPowerStorage powerStorage)) {
             return false;
         }
-        return powerStorage.getPowerFlow(stack) != AccessRestriction.READ;
+        return powerStorage.getPowerFlow(stack).hasPermission(AccessRestriction.WRITE);
     }
 
     @Override
@@ -44,6 +45,9 @@ public final class LegacyAeItemPowerStorageBridge implements IChargeableItemAdap
 
     @Override
     public double injectPower(final ItemStack stack, final double amount, final Actionable mode) {
+        if (!isChargeable(stack)) {
+            return amount;
+        }
         return getPowerStorage(stack).injectAEPower(stack, amount, toOldActionable(mode));
     }
 

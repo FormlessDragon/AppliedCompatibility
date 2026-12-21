@@ -4,21 +4,17 @@ import ae2.api.crafting.IPatternDetails;
 import ae2.api.stacks.AEFluidKey;
 import ae2.api.stacks.AEItemKey;
 import ae2.api.stacks.GenericStack;
-import ae2.core.AEConfig;
 import ae2.core.definitions.AEItems;
+import github.formlessdragon.appcompat.AE2TestBootstrap;
 import ae2.crafting.pattern.AEProcessingPattern;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import net.minecraft.init.Bootstrap;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidRegistry;
-import net.minecraftforge.fml.common.FMLCommonHandler;
-import net.minecraftforge.fml.common.IFMLSidedHandler;
-import net.minecraftforge.fml.relauncher.Side;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import thelm.packagedauto.api.IPackageItem;
@@ -48,26 +44,7 @@ class PackagedPatternTest {
 
     @BeforeAll
     static void initializeMinecraft() throws ReflectiveOperationException {
-        // Plain JUnit has no Forge launcher to install the physical side delegate.
-        final FMLCommonHandler handler = FMLCommonHandler.instance();
-        if (handler.getSidedDelegate() == null) {
-            final var delegate = FMLCommonHandler.class.getDeclaredField("sidedDelegate");
-            delegate.setAccessible(true);
-            delegate.set(handler, Proxy.newProxyInstance(IFMLSidedHandler.class.getClassLoader(),
-                new Class<?>[]{IFMLSidedHandler.class}, (proxy, method, args) -> {
-                    if (method.getName().equals("getSide")) {
-                        return Side.SERVER;
-                    }
-                    throw new UnsupportedOperationException(method.getName());
-                }));
-        }
-        Bootstrap.register();
-        // Use default configuration values without starting Forge's mod/config discovery.
-        final var constructor = AEConfig.class.getDeclaredConstructor();
-        constructor.setAccessible(true);
-        final var instance = AEConfig.class.getDeclaredField("INSTANCE");
-        instance.setAccessible(true);
-        instance.set(null, constructor.newInstance());
+        AE2TestBootstrap.initialize();
     }
 
     private static List<PackagedPatternDetails> patterns(final TestRecipe recipe) {

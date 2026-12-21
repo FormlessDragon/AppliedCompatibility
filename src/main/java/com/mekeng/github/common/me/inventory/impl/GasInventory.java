@@ -54,8 +54,11 @@ public record GasInventory(GasTank[] tanks) implements IGasInventory {
                 this.tanks[i].setGas(null);
                 continue;
             }
-            this.tanks[i].setMaxGas(loaded.getMaxGas());
+            // GasTank.setGas clamps to the current capacity. Restore any surplus
+            // still waiting for space in the ME network after a card was removed.
+            this.tanks[i].setMaxGas(Math.max(loaded.getMaxGas(), loaded.getStored()));
             this.tanks[i].setGas(copyGas(loaded.getGas()));
+            this.tanks[i].setMaxGas(loaded.getMaxGas());
         }
     }
 
@@ -113,10 +116,6 @@ public record GasInventory(GasTank[] tanks) implements IGasInventory {
     public void setCap(final int capacity) {
         for (final GasTank tank : this.tanks) {
             tank.setMaxGas(capacity);
-            final GasStack gas = tank.getGas();
-            if (gas != null && gas.amount > capacity) {
-                tank.setGas(gas.withAmount(capacity));
-            }
         }
     }
 
@@ -137,8 +136,17 @@ public record GasInventory(GasTank[] tanks) implements IGasInventory {
         }
 
         @Override
+        public int getNeeded() {
+            return Math.max(0, super.getNeeded());
+        }
+
+        @Override
         public int receive(final GasStack stack, final boolean doReceive) {
-            final int received = super.receive(stack, doReceive);
+            final int space = getNeeded();
+            if (space == 0 || stack == null || stack.amount <= 0) {
+                return 0;
+            }
+            final int received = super.receive(stack.amount > space ? stack.copy().withAmount(space) : stack, doReceive);
             if (doReceive && received > 0) {
                 this.notifier.run();
             }
@@ -174,7 +182,13 @@ public record GasInventory(GasTank[] tanks) implements IGasInventory {
         @Override
         public void setGas(final GasStack stack) {
             final GasStack before = this.stored;
-            super.setGas(copyGas(stack));
+            // A partial return to ME may leave more than the new capacity.
+            if (before != null && stack != null && stack.amount > getMaxGas()
+                && stack.amount <= before.amount && before.isGasEqual(stack)) {
+                this.stored = stack.copy();
+            } else {
+                super.setGas(copyGas(stack));
+            }
             if (!sameGasAndAmount(before, this.stored)) {
                 this.notifier.run();
             }

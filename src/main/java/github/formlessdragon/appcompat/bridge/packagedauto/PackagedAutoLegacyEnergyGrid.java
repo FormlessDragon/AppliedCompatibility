@@ -25,6 +25,8 @@ public final class PackagedAutoLegacyEnergyGrid implements IEnergyGrid {
 
     @Override
     public double extractAEPower(final double amount, final Actionable mode, final appeng.api.config.PowerMultiplier multiplier) {
-        return this.energy.extractAEPower(amount, PackagedAutoAeKeyBridge.toNewActionable(mode), PowerMultiplier.CONFIG);
+        final PowerMultiplier nativeMultiplier = multiplier == appeng.api.config.PowerMultiplier.ONE
+            ? PowerMultiplier.ONE : PowerMultiplier.CONFIG;
+        return this.energy.extractAEPower(amount, PackagedAutoAeKeyBridge.toNewActionable(mode), nativeMultiplier);
     }
 }

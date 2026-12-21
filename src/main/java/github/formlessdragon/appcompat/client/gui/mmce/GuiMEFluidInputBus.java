@@ -95,8 +95,7 @@ public class GuiMEFluidInputBus extends GuiMEBusBase<ContainerMEFluidInputBus> {
                 continue;
             }
             final int x = 8 + 18 * i;
-            final int capacity = getCapacity();
-            final int filledHeight = Math.max(1, (int) Math.round((double) amount * height / capacity));
+            final int filledHeight = tankFillHeight(amount, getCapacity(), height);
             FluidBlitter.create(key).dest(x, y + height - filledHeight, 16, filledHeight).blit();
         }
     }

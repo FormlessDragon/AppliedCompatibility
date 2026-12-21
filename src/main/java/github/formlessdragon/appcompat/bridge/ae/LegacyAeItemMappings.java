@@ -21,6 +21,9 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import me.ramidzkh.mekae2.item.AMItems;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.JsonToNBT;
+import net.minecraft.nbt.NBTException;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Optional;
@@ -86,6 +89,26 @@ public final class LegacyAeItemMappings {
         }
         stack.setCount(stackSize);
         return stack;
+    }
+
+    public static void applyNbt(final ItemStack stack, final String nbt) {
+        if (nbt == null || nbt.isEmpty()) {
+            return;
+        }
+        if (stack.getItem() instanceof ItemLegacyAeError) {
+            NBTTagCompound tag = stack.getTagCompound();
+            if (tag == null) {
+                tag = new NBTTagCompound();
+            }
+            tag.setString(ItemLegacyAeError.NBT_OLD_ITEM_NBT, nbt);
+            stack.setTagCompound(tag);
+            return;
+        }
+        try {
+            stack.setTagCompound(JsonToNBT.getTagFromJson(nbt));
+        } catch (final NBTException e) {
+            throw new RuntimeException("Encountered an exception parsing ItemStack NBT string " + nbt, e);
+        }
     }
 
     public static ItemStack mappedSpecStackOrNull(final String itemSpec, final int stackSize) {

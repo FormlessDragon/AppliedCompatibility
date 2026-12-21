@@ -1,16 +1,18 @@
 package appeng.api.config;
 
-@SuppressWarnings("ALL")
+import ae2.api.config.PowerUnit;
+
 public enum PowerUnits {
-    AE("gui.appliedenergistics2.units.appliedenergstics"),
-    EU("gui.appliedenergistics2.units.ic2"),
-    RF("gui.appliedenergistics2.units.rf");
+    AE("gui.appliedenergistics2.units.appliedenergstics", PowerUnit.AE),
+    EU("gui.appliedenergistics2.units.ic2", PowerUnit.EU),
+    RF("gui.appliedenergistics2.units.rf", PowerUnit.FE);
 
     public final String unlocalizedName;
-    public final double conversionRatio = 1.0D;
+    public final double conversionRatio;
 
-    PowerUnits(final String unlocalizedName) {
+    PowerUnits(final String unlocalizedName, final PowerUnit unit) {
         this.unlocalizedName = unlocalizedName;
+        this.conversionRatio = unit.conversionRatio;
     }
 
     public double convertTo(final PowerUnits target, final double amount) {

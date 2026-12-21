@@ -15,11 +15,13 @@ import ae2.me.helpers.ActionHostEnergySource;
 import ae2.me.helpers.IGridConnectedTile;
 import appeng.api.networking.ticking.ITickManager;
 import github.formlessdragon.appcompat.bridge.ae.ManagedNodeHelper;
+import github.formlessdragon.appcompat.bridge.mmce.AppCompatMMCEHooks;
 import github.kasuminova.mmce.common.tile.MEItemInputBus;
 import github.kasuminova.mmce.common.tile.base.MEItemBus;
 import hellfirepvp.modularmachinery.common.util.IOInventory;
 import hellfirepvp.modularmachinery.common.util.ItemUtils;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -133,6 +135,16 @@ public abstract class MixinMEItemInputBus extends MEItemBus implements IGridTick
             inTick = false;
             rwLock.writeLock().unlock();
         }
+    }
+
+    @Redirect(
+        method = "uploadSettings",
+        at = @At(value = "INVOKE",
+            target = "Lgithub/kasuminova/mmce/common/tile/MEItemInputBus;readConfigInventoryNBT(Lnet/minecraft/nbt/NBTTagCompound;)V"),
+        require = 1
+    )
+    private void appcompat$applyItemFilters(final MEItemInputBus bus, final NBTTagCompound data) {
+        AppCompatMMCEHooks.applyItemFilters(bus, data);
     }
 
     @Redirect(

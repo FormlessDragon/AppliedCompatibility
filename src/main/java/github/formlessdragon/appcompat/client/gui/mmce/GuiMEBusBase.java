@@ -59,6 +59,14 @@ public abstract class GuiMEBusBase<T extends AEBaseContainer> extends AEBaseGui<
         return false;
     }
 
+    protected static int tankFillHeight(final long amount, final int capacity, final int height) {
+        // A downgraded bus can still hold surplus while the network is full.
+        if (amount >= capacity) {
+            return height;
+        }
+        return Math.max(1, (int) Math.round((double) amount * height / capacity));
+    }
+
     @Override
     protected @Nullable String getSlotAmountText(final Slot slot, final AppEngSlot appEngSlot, final ItemStack rawStack, final ItemStack displayStack) {
         final GenericStack genericStack = GenericStack.unwrapItemStack(rawStack);
