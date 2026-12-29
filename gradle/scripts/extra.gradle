@@ -230,12 +230,17 @@ def registerProductionTest = { String taskName, String testClass, String purpose
     tasks.named('check') { dependsOn verification }
 }
 
+// Check the anonymous CERTUS class in the original jar without adding Chisel to the game.
+def chiselProductionJar = configurations.detachedConfiguration(
+    dependencies.create('curse.maven:chisel-235279:2915375')
+)
+chiselProductionJar.transitive = false
 registerProductionTest('verifyProductionMixins',
     'github.formlessdragon.appcompat.mixins.ProductionMixinTargetsTest',
     'Verifies required Mixin selectors in the production jar against SRG dependencies.',
     // AE2S only publishes a dev artifact here. Its Forge onItemUseFirst and AE2S clearCard
     // keep the same names and descriptors in both namespaces.
-    files(runtimeProductionFiles, runtimeFallbackArtifacts.findAll {
+    files(chiselProductionJar, runtimeProductionFiles, runtimeFallbackArtifacts.findAll {
         it.variant.owner.module == 'Applied-Energistics-2-Supergiant'
     }.collect { it.file }))
 registerProductionTest('verifyProductionApi',

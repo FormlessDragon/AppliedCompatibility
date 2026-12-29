@@ -21,6 +21,8 @@ public final class AppCompatConfig {
 
     public static boolean enableBuildingGadgets = true;
 
+    public static boolean enableChisel = true;
+
     public static boolean enableAquaAcrobatics = true;
 
     public static boolean enableCongregaMystica = true;

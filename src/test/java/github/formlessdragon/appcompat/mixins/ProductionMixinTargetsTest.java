@@ -2,11 +2,15 @@ package github.formlessdragon.appcompat.mixins;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectList;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
 import java.io.IOException;
@@ -110,6 +114,44 @@ class ProductionMixinTargetsTest {
         }
     }
 
+    @Test
+    void chiselCertusRedirectsTheThreeLegacyBlockLookups() throws IOException {
+        try (JarFile release = new JarFile(System.getProperty("appcompat.productionJar"))) {
+            final JsonObject config = json(release, "appcompat.mixin.json");
+            assertTrue(StreamSupport.stream(config.getAsJsonArray("mixins").spliterator(), false)
+                .anyMatch(entry -> entry.getAsString().equals("chisel.MixinCertus")));
+            final ClassNode mixin = readClass(release, ROOT + "chisel/MixinCertus");
+            final AnnotationNode declaration = annotation(mixin.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/Mixin;");
+            final String target = (String) ((List<?>) value(declaration, "targets")).getFirst();
+            final MethodNode handler = mixin.methods.stream().filter(m -> m.name.equals("appcompat$certusNamespace"))
+                .findFirst().orElseThrow();
+            final AnnotationNode injector = annotation(handler.visibleAnnotations,
+                "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;");
+            final AnnotationNode constant = (AnnotationNode) ((List<?>) value(injector, "constant")).getFirst();
+            assertEquals("appliedenergistics2", value(constant, "stringValue"));
+            assertEquals(3, value(injector, "require"));
+            assertEquals(ObjectList.of("ae2"), stringConstants(handler));
+
+            final ClassNode certus = productionClass(target.replace('.', '/'));
+            final MethodNode recipes = certus.methods.stream()
+                .filter(m -> ((List<?>) value(injector, "method")).contains(m.name)).findFirst().orElseThrow();
+            assertEquals(ObjectList.of(
+                "certus", "appliedenergistics2", "quartz_block",
+                "certus", "appliedenergistics2", "quartz_pillar",
+                "certus", "appliedenergistics2", "chiseled_quartz_block"), stringConstants(recipes));
+        }
+    }
+
+    private static ObjectList<String> stringConstants(final MethodNode method) {
+        final ObjectArrayList<String> strings = new ObjectArrayList<>();
+        for (final var insn : method.instructions) {
+            if (insn instanceof LdcInsnNode ldc && ldc.cst instanceof String value) {
+                strings.add(value);
+            }
+        }
+        return strings;
+    }
+
     private static ClassNode productionClass(final String name) throws IOException {
         final String paths = System.getProperty("appcompat.productionMods");
         for (final String path : paths.split(Pattern.quote(java.io.File.pathSeparator))) {
@@ -127,7 +169,7 @@ class ProductionMixinTargetsTest {
         assertNotNull(entry, name);
         try (var input = jar.getInputStream(entry)) {
             final ClassNode node = new ClassNode();
-            new ClassReader(input).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            new ClassReader(input).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
             return node;
         }
     }

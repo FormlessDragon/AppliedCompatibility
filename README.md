@@ -16,6 +16,8 @@ PlusTiC
 
 [Building Gadgets](https://www.curseforge.com/minecraft/mc-mods/building-gadgets)
 
+[Chisel](https://www.curseforge.com/minecraft/mc-mods/chisel) MC1.12.2-1.0.2.45 (Certus Quartz)
+
 [Sonar Core](https://www.curseforge.com/minecraft/mc-mods/sonar-core)
 
 [PneumaticCraft](https://www.curseforge.com/minecraft/mc-mods/pneumaticcraft-repressurized) 1.12.2-0.11.15-398

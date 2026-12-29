@@ -16,6 +16,7 @@ public final class AppCompatMixinDecisions {
     private static boolean enableEnderIOAppliedEnergistics = true;
     private static boolean enablePneumaticCraft = true;
     private static boolean enableBuildingGadgets = true;
+    private static boolean enableChisel = true;
     private static boolean enableAquaAcrobatics = true;
     private static boolean enableCongregaMystica = true;
     private static boolean enableCrT = true;
@@ -31,6 +32,7 @@ public final class AppCompatMixinDecisions {
     public static final boolean enderioaeLoaded = isModLoaded("enderioconduitsappliedenergistics");
     public static final boolean pneumaticcraftLoaded = isModLoaded("pneumaticcraft");
     public static final boolean buildingGadgetsLoaded = isModLoaded("buildinggadgets");
+    public static final boolean chiselLoaded = isModLoaded("chisel");
     public static final boolean aquaAcrobaticsLoaded = isModLoaded("aquaacrobatics");
     public static final boolean congregaMysticaLoaded = isModLoaded("congregamystica");
     public static final boolean jeiLoaded = isModLoaded("jei");
@@ -53,6 +55,7 @@ public final class AppCompatMixinDecisions {
         enableEnderIOAppliedEnergistics = AppCompatConfig.enableEnderIOAppliedEnergistics;
         enablePneumaticCraft = AppCompatConfig.enablePneumaticCraft;
         enableBuildingGadgets = AppCompatConfig.enableBuildingGadgets;
+        enableChisel = AppCompatConfig.enableChisel;
         enableAquaAcrobatics = AppCompatConfig.enableAquaAcrobatics;
         enableCongregaMystica = AppCompatConfig.enableCongregaMystica;
         enableCrT = AppCompatConfig.enableCrT;
@@ -79,6 +82,7 @@ public final class AppCompatMixinDecisions {
                 && shouldApplyEnderIOAEMixin(mixinName);
             case "pneumaticcraft" -> enablePneumaticCraft && pneumaticcraftLoaded;
             case "buildinggadgets" -> enableBuildingGadgets && buildingGadgetsLoaded;
+            case "chisel" -> enableChisel && chiselLoaded;
             case "aquaacrobatics" -> enableAquaAcrobatics && aquaAcrobaticsLoaded;
             case "congregamystica" -> enableCongregaMystica && congregaMysticaLoaded;
             case "crt" -> enableCrT && crTLoaded;

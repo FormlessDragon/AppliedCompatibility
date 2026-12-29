@@ -11,6 +11,7 @@
   "mixins": [
     "aquaacrobatics.MixinIntegrationManager",
     "buildinggadgets.MixinAppliedEnergistics2",
+    "chisel.MixinCertus",
     "congregamystica.MixinModuleManager",
     "crt.MixinBracketHandlerItem",
     "enderioae.MixinConduitSwapperWirelessHelper",
