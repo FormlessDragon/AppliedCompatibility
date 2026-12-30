@@ -27,6 +27,7 @@ import appeng.util.Platform;
 import appeng.util.inv.InvOperation;
 import github.formlessdragon.appcompat.bridge.mmce.PatternProviderCacheExtensions;
 import github.formlessdragon.appcompat.bridge.mmce.PatternProviderCacheInsertion;
+import github.formlessdragon.appcompat.bridge.mmce.PatternProviderItemFilter;
 import github.kasuminova.mmce.common.tile.MEPatternProvider;
 import github.kasuminova.mmce.common.util.AEFluidInventoryUpgradeable;
 import github.kasuminova.mmce.common.util.InfItemFluidHandler;
@@ -120,6 +121,11 @@ public abstract class MixinMEPatternProvider extends MixinMEMachineComponent imp
 
     @Shadow
     public abstract String getCustomInventoryName();
+
+    @Inject(method = "<init>", at = @At("RETURN"), require = 1)
+    private void appcompat$installPatternFilter(final CallbackInfo ci) {
+        getPatterns().setFilter(PatternProviderItemFilter.INSTANCE);
+    }
 
     @Override
     public boolean isVisibleInTerminal() {
